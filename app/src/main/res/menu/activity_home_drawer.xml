@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/duties"
+            android:icon="@android:drawable/ic_dialog_info"
+            android:title="Duties" />
+        <item
+            android:id="@+id/amenities"
+            android:icon="@drawable/amenities"
+            android:title="Amenities"
+            android:visible="false" />
+        <item
+            android:id="@+id/photos"
+            android:icon="@drawable/ic_menu_camera"
+            android:title="Quality Photo" />
+        <item
+            android:id="@+id/location_out"
+            android:icon="@drawable/location_out"
+            android:title="Location Out"
+            android:visible="false" />
+        <item
+            android:id="@+id/extras"
+            android:icon="@drawable/extras"
+            android:title="Parking/Toll/Inter State" />
+        <item
+            android:id="@+id/feedback"
+            android:icon="@drawable/feedback"
+            android:title="Feedback" />
+        <item
+            android:id="@+id/camera_problem"
+            android:icon="@drawable/disabled"
+            android:title="Camera Problem" />
+        <item
+            android:id="@+id/call"
+            android:icon="@android:drawable/sym_call_outgoing"
+            android:title="Call"
+            android:visible="false" />
+
+        <item
+            android:id="@+id/call_me"
+            android:icon="@android:drawable/sym_call_incoming"
+            android:title="Call ME" />
+        <item
+            android:id="@+id/home_location"
+            android:icon="@drawable/location_out"
+            android:title="Home Location" />
+        <item
+            android:id="@+id/logout"
+            android:icon="@drawable/log_out"
+            android:title="Logout" />
+    </group>
+
+</menu>

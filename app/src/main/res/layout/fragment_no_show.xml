@@ -1,0 +1,311 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context="com.ecodriverapp.fragments.NoShow">
+
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- TODO: Update blank fragment layout -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/dp_10"
+            android:layout_marginTop="@dimen/dp_10"
+            android:text="@string/no_show"
+            android:textAppearance="@style/TextAppearance.AppCompat.Body1"
+            android:textSize="@dimen/sp_20" />
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="@dimen/dp_10">
+
+            <ImageView
+                android:id="@+id/img_ques"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:padding="@dimen/dp_5"
+                android:src="@drawable/question" />
+
+            <TextView
+                android:id="@+id/txt_no_show"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:layout_toLeftOf="@+id/radio_no_show"
+                android:layout_toRightOf="@+id/img_ques"
+                android:drawablePadding="@dimen/dp_10"
+                android:text="@string/guest_not_come" />
+
+            <RadioGroup
+                android:id="@+id/radio_no_show"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentRight="true"
+                android:checkedButton="@+id/rd_no">
+
+                <RadioButton
+                    android:id="@+id/rd_yes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:buttonTint="@color/colorPrimary"
+                    android:text="@string/yes" />
+
+                <RadioButton
+                    android:id="@+id/rd_no"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:buttonTint="@color/colorPrimary"
+                    android:text="@string/no" />
+            </RadioGroup>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_below="@+id/radio_no_show"
+                android:layout_marginTop="@dimen/dp_10"
+                android:background="@color/box_color" />
+        </RelativeLayout>
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="@dimen/dp_10">
+
+            <ImageView
+                android:id="@+id/img_quess"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:padding="@dimen/dp_5"
+                android:src="@drawable/question" />
+
+            <TextView
+                android:id="@+id/txt_no_showw"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:layout_toLeftOf="@+id/radio_no_showw"
+                android:layout_toRightOf="@+id/img_quess"
+                android:drawablePadding="@dimen/dp_10"
+                android:text="@string/booking_cancel" />
+
+            <RadioGroup
+                android:id="@+id/radio_no_showw"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentRight="true"
+                android:checkedButton="@+id/rd_noo">
+
+                <RadioButton
+                    android:id="@+id/rd_yess"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:buttonTint="@color/colorPrimary"
+                    android:text="@string/yes" />
+
+                <RadioButton
+                    android:id="@+id/rd_noo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:buttonTint="@color/colorPrimary"
+                    android:text="@string/no" />
+            </RadioGroup>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_below="@+id/radio_no_showw"
+                android:layout_marginTop="@dimen/dp_10"
+                android:background="@color/box_color" />
+        </RelativeLayout>
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="@dimen/dp_10">
+
+            <ImageView
+                android:id="@+id/img_quesss"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:padding="@dimen/dp_5"
+                android:src="@drawable/question" />
+
+            <TextView
+                android:id="@+id/txt_no_showww"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:layout_toLeftOf="@+id/radio_no_showww"
+                android:layout_toRightOf="@+id/img_quesss"
+                android:drawablePadding="@dimen/dp_10"
+                android:text="@string/go_with_other" />
+
+            <RadioGroup
+                android:id="@+id/radio_no_showww"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentRight="true"
+                android:checkedButton="@+id/rd_nooo">
+
+                <RadioButton
+                    android:id="@+id/rd_yesss"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:buttonTint="@color/colorPrimary"
+                    android:text="@string/yes" />
+
+                <RadioButton
+                    android:id="@+id/rd_nooo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:buttonTint="@color/colorPrimary"
+                    android:text="@string/no" />
+            </RadioGroup>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_below="@+id/radio_no_showww"
+                android:layout_marginTop="@dimen/dp_10"
+                android:background="@color/box_color" />
+        </RelativeLayout>
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="@dimen/dp_10">
+
+            <ImageView
+                android:id="@+id/img_quessss"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:padding="@dimen/dp_5"
+                android:src="@drawable/question" />
+
+            <TextView
+                android:id="@+id/txt_no_showwww"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:layout_toLeftOf="@+id/radio_no_showwww"
+                android:layout_toRightOf="@+id/img_quessss"
+                android:drawablePadding="@dimen/dp_10"
+                android:text="@string/late" />
+
+            <RadioGroup
+                android:id="@+id/radio_no_showwww"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentRight="true"
+                android:checkedButton="@+id/rd_noooo">
+
+                <RadioButton
+                    android:id="@+id/rd_yessss"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:buttonTint="@color/colorPrimary"
+                    android:text="@string/yes" />
+
+                <RadioButton
+                    android:id="@+id/rd_noooo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:buttonTint="@color/colorPrimary"
+                    android:text="@string/no" />
+            </RadioGroup>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_below="@+id/radio_no_showwww"
+                android:layout_marginTop="@dimen/dp_10"
+                android:background="@color/box_color" />
+        </RelativeLayout>
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="@dimen/dp_10">
+
+            <ImageView
+                android:id="@+id/img_other"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:padding="@dimen/dp_5"
+                android:src="@drawable/question" />
+
+            <TextView
+                android:id="@+id/txt_no_other"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:layout_toLeftOf="@+id/radio_no_other"
+                android:layout_toRightOf="@+id/img_other"
+                android:drawablePadding="@dimen/dp_10"
+                android:text="@string/other" />
+
+            <RadioGroup
+                android:id="@+id/radio_no_other"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentRight="true"
+                android:checkedButton="@+id/rd_no_other">
+
+                <RadioButton
+                    android:id="@+id/rd_yes_other"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:buttonTint="@color/colorPrimary"
+                    android:text="@string/yes" />
+
+                <RadioButton
+                    android:id="@+id/rd_no_other"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:buttonTint="@color/colorPrimary"
+                    android:text="@string/no" />
+            </RadioGroup>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_below="@+id/radio_no_other"
+                android:layout_marginBottom="@dimen/dp_20"
+                android:layout_marginTop="@dimen/dp_10"
+                android:background="@color/box_color" />
+        </RelativeLayout>
+
+        <EditText
+            android:id="@+id/edt_no_show"
+            style="@style/edit_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/reason"
+            android:imeOptions="actionDone"
+            android:inputType="text"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btn_no_show"
+            style="@style/button_"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/dp_30"
+            android:layout_marginTop="@dimen/dp_15"
+            android:background="@color/black_btn_color"
+            android:text="@string/no_show"
+            android:textColor="@color/white" />
+
+    </LinearLayout>
+</ScrollView>

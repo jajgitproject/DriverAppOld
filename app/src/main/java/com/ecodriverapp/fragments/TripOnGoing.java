@@ -1,0 +1,589 @@
+package com.ecodriverapp.fragments;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.DatePickerDialog;
+import android.app.Dialog;
+import android.app.TimePickerDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.location.Location;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.provider.Settings;
+import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
+import com.google.android.material.navigation.NavigationView;
+import androidx.core.app.ActivityCompat;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
+import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.DatePicker;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.TimePicker;
+import android.widget.Toast;
+
+import com.ecodriverapp.R;
+import com.ecodriverapp.callbacks.HomeTitleChangeListener;
+import com.ecodriverapp.callbacks.MyLocationListener;
+import com.ecodriverapp.databaseHandler.DatabaseHandler;
+import com.ecodriverapp.network.ClientConnection;
+import com.ecodriverapp.network.ClientService;
+import com.ecodriverapp.request.SoapBody;
+import com.ecodriverapp.request.SoapEnvelop;
+import com.ecodriverapp.request.SoapRequestData;
+import com.ecodriverapp.response.Duty;
+import com.ecodriverapp.response.SoapResponseEnvelope;
+import com.ecodriverapp.response.SoapResponseResult;
+import com.ecodriverapp.sharedprefrences.SPreferenceKey;
+import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
+import com.ecodriverapp.utils.ProgressHUD;
+import com.ecodriverapp.utils.TimePickerDialogs;
+import com.ecodriverapp.utils.UploadImage;
+import com.google.android.gms.maps.CameraUpdateFactory;
+import com.google.android.gms.maps.GoogleMap;
+import com.google.android.gms.maps.OnMapReadyCallback;
+import com.google.android.gms.maps.SupportMapFragment;
+import com.google.android.gms.maps.model.BitmapDescriptorFactory;
+import com.google.android.gms.maps.model.LatLng;
+import com.google.android.gms.maps.model.LatLngBounds;
+import com.google.android.gms.maps.model.Marker;
+import com.google.android.gms.maps.model.MarkerOptions;
+
+import java.util.Calendar;
+import java.util.Objects;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
+//import com.ecodriverapp.utils.LocationUtils;
+
+/**
+ * A simple {@link Fragment} subclass.
+ * Activities that contain this fragment must implement the
+ * {@link TripOnGoing} interface
+ * to handle interaction events.
+ * Use the {@link TripOnGoing#newInstance} factory method to
+ * create an instance of this fragment.
+ */
+public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocationListener, GoogleMap.OnMapLoadedCallback {
+    public static final int REQUEST_CHECK_SETTINGS = 58;
+    // TODO: Rename parameter arguments, choose names that match
+    // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
+
+
+    private static final String ARG_PARAM1 = "param1";
+    private static final String ARG_PARAM2 = "param2";
+    private static final int PERMISSION_REQUEST_CODE = 100;
+    private static final int CAMERA_EXTERNAL_STORAGE_PERMISSION_REQUEST_CODE = 111;
+    //    private final static int TIME_PICKER_INTERVAL = 15;
+    //    LocationRequest mLocationRequest;
+    Marker currLocationMarker;
+    Location myLocation;
+    private String booking_id;
+    private Menu menu;
+    private GoogleMap googleMap;
+    private HomeTitleChangeListener mListener;
+    private View view;
+    private String location;
+    private String contact;
+    private Marker destinationMarker;
+    private String time;
+    private String date;
+    private String name;
+    private boolean map_loaded = false;
+    private String meterReading = null;
+    private SupportMapFragment supportMapFragment;
+    private Duty d;
+    private int last_reading;
+
+    public TripOnGoing() {
+        // Required empty public constructor
+    }
+
+    /**
+     * Use this factory method to create a new instance of
+     * this fragment using the provided parameters.
+     *
+     * @param param1 Parameter 1.
+     * @param param2 Parameter 2.
+     * @return A new instance of fragment TripOnGoing.
+     */
+    // TODO: Rename and change types and number of parameters
+    public static TripOnGoing newInstance(String param1, String param2) {
+        TripOnGoing fragment = new TripOnGoing();
+        Bundle args = new Bundle();
+        args.putString(ARG_PARAM1, param1);
+        args.putString(ARG_PARAM2, param2);
+        fragment.setArguments(args);
+        return fragment;
+    }
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (getArguments() != null) {
+            booking_id = getArguments().getString(ARG_PARAM2);
+        } else {
+            booking_id = SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.BOOKING_ID);
+        }
+        if (new DatabaseHandler(getActivity()).getDuty(booking_id) != null) {
+            d = new DatabaseHandler(getActivity()).getDuty(booking_id);
+            location = d.getRoute();
+            contact = d.getGuest_mobile();
+            name = d.getGuest_name();
+
+        }
+        UploadImage.getInstance().uploadPhotos(booking_id, getActivity());
+    }
+
+
+    public void dialogOTP() {
+
+        final Dialog dialog = new Dialog(Objects.requireNonNull(getActivity()), R.style.MyDialogTheme);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.start_otp);
+        Objects.requireNonNull(dialog.getWindow()).setBackgroundDrawable(new ColorDrawable(Color.parseColor("#00000000")));
+        dialog.setCancelable(false);
+        ((TextView) dialog.findViewById(R.id.otp_title)).setText(R.string.end_otp);
+        final EditText otp = dialog.findViewById(R.id.edt_otp);
+        dialog.findViewById(R.id.btn_submit).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                if (otp.getText().toString().trim().equalsIgnoreCase(d.getEndOtp())) {
+                    if (d.isAppBased()) {
+                        try {
+                            transactFragment(Customer_Sign.newInstance(meterReading, booking_id));
+
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    } else {
+                        dialogWindow();
+                    }
+                } else {
+                    Toast.makeText(getActivity(), "Please enter the correct OTP", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+
+        dialog.show();
+    }
+
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
+                             Bundle savedInstanceState) {
+        if (view == null) {
+            view = inflater.inflate(R.layout.fragment_trip_on_going, container, false);
+        }
+        supportMapFragment = ((SupportMapFragment) getChildFragmentManager().findFragmentById(R.id.trip_on_going_map));
+        if (supportMapFragment != null) {
+            supportMapFragment.getMapAsync(this);
+        }
+
+
+        setHasOptionsMenu(true);
+        view.findViewById(R.id.btn_end).setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                if (d.isEndOTP()) {
+                    dialogOTP();
+                } else if (d.isAppBased()) {
+                    try {
+                        transactFragment(Customer_Sign.newInstance(meterReading, booking_id));
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                } else {
+                    dialogWindow();
+                }
+                return false;
+            }
+        });
+
+        ((TextView) view.findViewById(R.id.txt_destination)).setText(location);
+        ((TextView) view.findViewById(R.id.txt_client_contact)).setText(contact);
+        ((TextView) view.findViewById(R.id.txt_client_name)).setText(name);
+        view.findViewById(R.id.btn_expected_time).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                datePicker();
+            }
+        });
+
+        hideItem();
+
+        return view;
+    }
+
+
+    // TODO: Rename method, update argument and hook method into UI event
+
+
+    @Override
+    public void onAttach(Context context) {
+        super.onAttach(context);
+        if (context instanceof HomeTitleChangeListener) {
+            mListener = (HomeTitleChangeListener) context;
+        } else {
+            throw new RuntimeException(context.toString()
+                    + " must implement OnFragmentInteractionListener");
+        }
+    }
+
+    @Override
+    public void onResume() {
+        mListener.onFragmentLoad("Duty in Progress", this);
+        super.onResume();
+    }
+
+    @Override
+    public void onPause() {
+        mListener.onFragmentLoad("Duty in Progress", null);
+        super.onPause();
+    }
+
+    @Override
+    public void onPrepareOptionsMenu(Menu menu) {
+        if (menu != null) {
+            this.menu = menu;
+            if (menu.findItem(R.id.navigation) != null) {
+                menu.findItem(R.id.navigation).setVisible(false);
+            }
+            super.onPrepareOptionsMenu(menu);
+        }
+    }
+
+    @Override
+    public void onDetach() {
+        mListener=null;
+        if (menu != null && menu.findItem(R.id.navigation) != null) {
+            menu.findItem(R.id.navigation).setVisible(false);
+        }
+        super.onDetach();
+    }
+
+    private void hideItem() {
+        NavigationView navigationView = Objects.requireNonNull(getActivity()).findViewById(R.id.nav_view);
+        if (navigationView != null && navigationView.getMenu() != null && navigationView.getMenu().findItem(R.id.logout) != null) {
+            navigationView.getMenu().findItem(R.id.logout).setVisible(false);
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+    }
+
+
+    @Override
+    public void onMapReady(GoogleMap googleMap) {
+        this.googleMap = googleMap;
+        googleMap.setOnMapLoadedCallback(TripOnGoing.this);
+        if (ActivityCompat.checkSelfPermission(Objects.requireNonNull(getActivity()), Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(getActivity(), Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            // TODO: Consider calling
+            //    ActivityCompat#requestPermissions
+            // here to request the missing permissions, and then overriding
+            //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
+            //                                          int[] grantResults)
+            // to handle the case where the user grants the permission. See the documentation
+            // for ActivityCompat#requestPermissions for more details.
+            if (ActivityCompat.shouldShowRequestPermissionRationale(getActivity(), Manifest.permission.ACCESS_FINE_LOCATION)) {
+                Toast.makeText(getActivity(), "Location permission needed. Please allow in App Settings for additional functionality.", Toast.LENGTH_LONG).show();
+                Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getActivity().getPackageName(), null));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                startActivityForResult(intent, 123);
+
+            } else {
+                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, CAMERA_EXTERNAL_STORAGE_PERMISSION_REQUEST_CODE);
+            }
+        } else {
+            Duty d = new DatabaseHandler(getActivity()).getDuty(booking_id);
+            if (d.getFinal_lat() != null && !d.getFinal_lat().equalsIgnoreCase("") && !d.getFinal_lat().equalsIgnoreCase("0.0") && d.getFinal_lat() != null && !d.getFinal_lng().equalsIgnoreCase("") && !d.getFinal_lng().equalsIgnoreCase("0.0")) {
+                MarkerOptions markerDestination = new MarkerOptions();
+                markerDestination.position(new LatLng(Double.parseDouble(d.getFinal_lat()), Double.parseDouble(d.getFinal_lng())));
+                markerDestination.title("Destination");
+                markerDestination.icon(BitmapDescriptorFactory.fromResource(R.mipmap.flag));
+                destinationMarker = googleMap.addMarker(markerDestination);
+            } else {
+                Toast.makeText(getActivity(), "No destination Coordinates found", Toast.LENGTH_SHORT).show();
+            }
+
+        }
+
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        switch (requestCode) {
+            case CAMERA_EXTERNAL_STORAGE_PERMISSION_REQUEST_CODE:
+                // If request is cancelled, the result arrays are empty.
+                onMapReady(googleMap);
+                break;
+            case PERMISSION_REQUEST_CODE:
+                break;
+
+
+        }
+    }
+
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        // Check for the integer request code originally supplied to startResolutionForResult().
+        if (requestCode == REQUEST_CHECK_SETTINGS) {
+            switch (resultCode) {
+                case Activity.RESULT_OK:
+                    onMapReady(googleMap);
+                    break;
+                case Activity.RESULT_CANCELED:
+//                        settingRequest();//keep asking if imp or do whatever
+                    break;
+            }
+        }
+    }
+
+    /**
+     * This interface must be implemented by activities that contain this
+     * fragment to allow an interaction in this fragment to be communicated
+     * to the activity and potentially other fragments contained in that
+     * activity.
+     * <p>
+     * See the Android Training lesson <a href=
+     * "http://developer.android.com/training/basics/fragments/communicating.html"
+     * >Communicating with Other Fragments</a> for more information.
+     */
+
+
+    private void transactFragment(Fragment fragment) {
+        SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.FRAGMENT, fragment.getClass().getSimpleName());
+        ProgressHUD.cancelDialog();
+        FragmentManager fm = Objects.requireNonNull(getActivity()).getSupportFragmentManager();
+        FragmentTransaction ft = fm.beginTransaction();
+        ft.replace(R.id.container, fragment);
+        ft.addToBackStack("from_welcome");
+        ft.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN);
+        ft.commitAllowingStateLoss();
+    }
+
+
+    public void dialogWindow() {
+        final Dialog dialog = new Dialog(Objects.requireNonNull(getActivity()), R.style.MyDialogTheme);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.location_out);
+        Objects.requireNonNull(dialog.getWindow()).setBackgroundDrawable(new ColorDrawable(Color.parseColor("#00000000")));
+        dialog.setCancelable(false);
+        final DatabaseHandler db = new DatabaseHandler(getActivity());
+        final Duty d = db.getDuty(booking_id);
+         last_reading = d.getMeterReading();
+
+
+        ((TextView) dialog.findViewById(R.id.dialog_title)).setText(R.string.end_trip);
+        dialog.findViewById(R.id.txt_last_reading).setVisibility(View.VISIBLE);
+        ((TextView) dialog.findViewById(R.id.txt_last_reading)).setText(String.format("%s %s", getString(R.string.last_meter_reading), last_reading));
+        dialog.findViewById(R.id.btn_cancel).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+
+            }
+        });
+
+        dialog.findViewById(R.id.btn_submit).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+
+
+                    if (!((EditText) dialog.findViewById(R.id.edt_reading)).getText().toString().trim().isEmpty()) {
+                        int current=Integer.parseInt(((EditText) dialog.findViewById(R.id.edt_reading)).getText().toString());
+
+                        if (last_reading < current) {
+                            db.close();
+                            meterReading = ((EditText) dialog.findViewById(R.id.edt_reading)).getText().toString();
+                            int distance=current-last_reading;
+                            SharedPreferenceWriter.getInstance(getActivity()).writeIntValue(SPreferenceKey.METER,distance);
+                            transactFragment(Customer_Sign.newInstance(meterReading, booking_id));
+                            dialog.dismiss();
+                        } else {
+                            Toast.makeText(getActivity(), "Please enter correct meter reading", Toast.LENGTH_SHORT).show();
+                        }
+                    } else {
+                        Toast.makeText(getActivity(), "Please enter your current meter reading", Toast.LENGTH_SHORT).show();
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+
+            }
+        });
+        dialog.show();
+    }
+
+
+    @Override
+    public void onLocationUpdate(Location location) {
+
+        if (googleMap != null && map_loaded) {
+            if (currLocationMarker != null) {
+                currLocationMarker.remove();
+            }
+            myLocation = location;
+            MarkerOptions markerOptions = new MarkerOptions();
+            markerOptions.position(new LatLng(myLocation.getLatitude(), myLocation.getLongitude()));
+            markerOptions.title("Current Position");
+            markerOptions.icon(BitmapDescriptorFactory.fromResource(R.drawable.location_two));
+            currLocationMarker = googleMap.addMarker(markerOptions);
+
+//        Toast.makeText(getActivity(),"Location Changed",Toast.LENGTH_SHORT).show();
+
+            //zoom to current position:
+            LatLngBounds.Builder boundsBuilder = new LatLngBounds.Builder();
+            boundsBuilder.include(currLocationMarker.getPosition());
+            if (destinationMarker != null) {
+                boundsBuilder.include(destinationMarker.getPosition());
+            }
+// pan to see all markers on map:
+            LatLngBounds bounds = boundsBuilder.build();
+//        googleMap.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, 3));
+
+//        Toast.makeText(getActivity(),"Location Changed",Toast.LENGTH_SHORT).show();
+            int width = getResources().getDisplayMetrics().widthPixels;
+            int height = Objects.requireNonNull(supportMapFragment.getView()).getHeight();
+            int padding = (int) (width * 0.12); // offset from edges of the map 12% of screen
+
+            if (width != 0 && height != 0 && padding != 0) {
+                googleMap.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, width, height, padding));
+            }
+
+            //zoom to current position:
+
+
+            //If you only need one location, unregister the listener
+            //LocationServices.FusedLocationApi.removeLocationUpdates(mGoogleApiClient, this);
+        }
+    }
+
+    @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
+    private void datePicker() {
+        final Calendar calendar = Calendar.getInstance();
+        calendar.add(Calendar.YEAR, 0);
+        int year = calendar.get(Calendar.YEAR);
+        int month = calendar.get(Calendar.MONTH);
+        int day = calendar.get(Calendar.DAY_OF_MONTH);
+        final TimePickerDialogs time_dialog = new TimePickerDialogs(getActivity(), new TimePickerDialog.OnTimeSetListener() {
+
+
+            @Override
+            public void onTimeSet(TimePicker timePicker, int i, int i1) {
+                if (i1 % 15 == 0 || i1 % 15 == 1 || i1 % 15 == 2 || i1 % 15 == 3 || i1 % 15 == 4) {
+                    time = String.valueOf((new StringBuilder().append(i).append(":")
+                            .append(i1)));
+
+                    try {
+                        serviceCallETR();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                } else {
+                    Toast.makeText(getActivity(), "Please select time in the multiple of 15", Toast.LENGTH_LONG).show();
+                    new Handler().post(new Runnable() {
+                        @Override
+                        public void run() {
+                            datePicker();
+                        }
+                    });
+                }
+            }
+        }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), true);
+
+        DatePickerDialog dialog = new DatePickerDialog(Objects.requireNonNull(getActivity()), new DatePickerDialog.OnDateSetListener() {
+            @Override
+            public void onDateSet(DatePicker datePicker, final int i, final int i1, final int i2) {
+                new Handler().post(new Runnable() {
+                    @Override
+                    public void run() {
+                        final String[] MONTHS = {"01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"};
+                        date = String.valueOf((new StringBuilder().append(i2).append("/")
+                                .append(MONTHS[i1]).append("/").append(i)));
+                        time_dialog.show();
+                    }
+                });
+
+            }
+        }, year, month, day);
+        dialog.getDatePicker().setMinDate(calendar.getTime().getTime());
+        dialog.show();
+    }
+
+
+    private void serviceCallETR() throws Exception {
+        if (!ClientConnection.getInstance().isNetworkAvailable(getActivity())) {
+            Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, true).show();
+        SoapEnvelop envelop = new SoapEnvelop();
+        SoapBody body = new SoapBody();
+        SoapRequestData data = new SoapRequestData();
+
+
+        data.setToken(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.TOKEN));
+        data.setBookingNo(booking_id);
+        data.setDate(date);
+        data.setTime(time);
+        body.setEtr(data);
+        envelop.setBody(body);
+        ClientService service = ClientConnection.getInstance().createService();
+        service.requestETR(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
+            @Override
+            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
+                if (response.isSuccessful()) {
+                    if (response.body() != null && response.body().getBody().getEtr_StatusResponse() != null && response.body().getBody().getEtr_StatusResponse().getEtr_StatusResult() != null) {
+                        SoapResponseResult result = response.body().getBody().getEtr_StatusResponse().getEtr_StatusResult();
+                        if (result.getStatus().equalsIgnoreCase("SUCCESS")) {
+                            Toast.makeText(getActivity(), result.getMessage() != null ? result.getMessage() : "Something went wrong, please try again", Toast.LENGTH_SHORT).show();
+                        } else {
+                            Toast.makeText(getActivity(), result.getMessage() != null ? result.getMessage() : "Something went wrong, please try again", Toast.LENGTH_SHORT).show();
+                        }
+
+                    } else {
+                        Toast.makeText(getActivity(), "Something went wrong, please try again", Toast.LENGTH_SHORT).show();
+                    }
+                }
+                ProgressHUD.cancelDialog();
+            }
+
+            @Override
+            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
+                Toast.makeText(getActivity(), "Something went wrong, please try again", Toast.LENGTH_SHORT).show();
+                ProgressHUD.cancelDialog();
+            }
+        });
+
+
+    }
+
+
+    @Override
+    public void onMapLoaded() {
+        map_loaded = true;
+    }
+
+
+}

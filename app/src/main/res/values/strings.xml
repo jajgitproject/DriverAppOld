@@ -1,0 +1,192 @@
+<resources>
+    <string name="app_name">Eco Driver App</string>
+    <string name="user_name">User Name</string>
+    <string name="password">Password</string>
+    <string name="forgot_pass"><u>Forgot Password?</u></string>
+    <string name="login">Login</string>
+    <string name="contact_no">Contact Number</string>
+    <string name="forgot_pwd"><u>Forgot Password</u></string>
+    <string name="send">Send</string>
+    <string name="cancel">Cancel</string>
+    <string name="ercne">Enter Register Contact Number</string>
+    <string name="title_activity_home">Home</string>
+
+    <string name="navigation_drawer_open">Open navigation drawer</string>
+    <string name="navigation_drawer_close">Close navigation drawer</string>
+
+    <string name="action_settings">Settings</string>
+    <string name="forgot_password">Forgot Password</string>
+
+    <string name="cab_no">Cab No</string>
+    <string name="cab_type">Cab Type</string>
+    <string name="driver_name">Driver Name :</string>
+    <string name="next_duty">Next Duty</string>
+    <string name="go_on_duty">Go On Duty</string>
+    <string name="go_off_duty">Go Off Duty</string>
+    <string name="location">Loction</string>
+    <string name="ok">OK</string>
+
+    <string name="reminder1">Reminder1</string>
+    <string name="your_next_trip_at">Your Next Trip at</string>
+    <string name="reminder2">Reminder2</string>
+    <string name="loction_out">Loction Out</string>
+
+    <string name="amenities">Amenities</string>
+    <string name="mineral_water">Mineral Water</string>
+    <string name="news_paper">News Papre</string>
+    <string name="tissue">Tissue</string>
+    <string name="pickup_date">Pickup Date/Time</string>
+
+    <string name="photo">Photo</string>
+    <string name="front_photo">Front Photo</string>
+    <string name="rear_photo">Rear Photo</string>
+    <string name="left_photo">Left Photo</string>
+    <string name="right_photo">Right Photo</string>
+    <string name="interiors_with_amenities">Interiors With Amenities</string>
+    <string name="selfie_uniform">Selfie Uniform</string>
+
+    <string name="trip">Trip</string>
+    <string name="no_show">No Show</string>
+    <string name="confirm">Confirm</string>
+    <string name="strat_trip">Start Trip</string>
+    <string name="meter_reading">Meter Reading</string>
+
+    <string name="extras">Extras</string>
+    <string name="inter_state_tax">Inter State Tax</string>
+    <string name="parking">Parking</string>
+    <string name="toll">Toll</string>
+    <string name="submit">Submit</string>
+
+    <string name="rate_your_driver">Rate Your Driver</string>
+<!--    <string name="kms_instructions"><![CDATA[<font color=\'#cc0029\'>&nbsp*</font>]]></string>-->
+    <string name="kms_instructions"><p><font color="#cc0029">*</font></p> Actual kms may vary post accounting for data/connectivity loss.</string>
+    <string name="capture_sign">Capture Sign</string>
+    <string name="signature_here">Signature Here</string>
+
+    <string name="start_trip">Start Trip</string>
+    <string name="message">Are You Sure to Start Trip</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+
+    <string name="booking_no.">Booking No.</string>
+    <string name="package_rates">Package Rates</string>
+    <string name="date">Date</string>
+    <string name="amaount">Amaount</string>
+    <string name="service_tax">Service Tax</string>
+    <string name="total">Total</string>
+    <string name="close">Close</string>
+    <string name="please_wait">Please Wait…</string>
+    <string name="version_update">Checking for Update</string>
+    <string name="pickup_time">Pickup Time</string>
+    <string name="pack">Package</string>
+    <string name="all_bookings">All Bookings</string>
+    <string name="crash_text">Crash Detected</string>
+
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="booking_no_package"><![CDATA[Booking No. & Package]]></string>
+    <string name="location_address"><![CDATA[Location & Address]]></string>
+    <string name="date_time"><![CDATA[Date & Time]]></string>
+    <string name="name_company_name"><![CDATA[Name & Company]]></string>
+    <string name="instrunction">Instructions</string>
+    <string name="route">Route</string>
+    <string name="problem">I have a problem</string>
+    <string name="please_call">I have a problem, Please Call Me</string>
+    <string name="accept">Accept</string>
+    <string name="special_instructions">Special Instructions</string>
+    <string name="location_out">Location Out</string>
+    <string name="reached">Reached</string>
+    <string name="no_show_reasons">Traffic jams, wrong turns and faulty GPS all contribute to making pickup time unreliable — even for drivers. But, there is no immediate monetary penalty for the driver who runs late for a pickup and offers some excuse.</string>
+    <string name="reason">Reason</string>
+    <string name="are_u_sure">Are you sure ?</string>
+    <string name="other">Any other reason</string>
+    <string name="navigation">Navigation</string>
+    <string name="end_trip">End Trip</string>
+    <string name="end_the_trip">EndTrip</string>
+    <string name="feedback">Feedback</string>
+    <string name="customer_sign">Customer Signature</string>
+    <string name="clear_sign">Clear Signature</string>
+    <string name="sign">Signature</string>
+    <string name="enter_state_tax">Inter state Tax</string>
+    <string name="toll_parking"><![CDATA[Toll & Parking]]></string>
+    <string name="others">Others</string>
+    <string name="tag">Fast Tag</string>
+    <string name="rfid">RFID</string>
+    <string name="corporate_name">Corporate Name</string>
+    <string name="pickup_location">Pickup Location</string>
+    <string name="type_of_service">Type of service</string>
+    <string name="dispatch_remark">Dispatch Remark</string>
+    <string name="total_amount">Total Amount</string>
+    <string name="Back">Back</string>
+    <string name="skip">Skip</string>
+    <string name="guest_not_come">Guest not came</string>
+    <string name="booking_cancel">Booking was cancelled</string>
+    <string name="go_with_other">Guest go with other Car</string>
+    <string name="late">Driver reached late</string>
+    <string name="pickup_date_time"><![CDATA[Pickup date & time]]></string>
+    <string name="booker_name">Booker Name</string>
+    <string name="car_name">Car Name</string>
+    <string name="car_number">Car Number</string>
+    <string name="type">Type</string>
+    <string name="car_type">Car Type</string>
+    <string name="expected_time">Expected Time of Release</string>
+    <string name="canceled">CANCELLED</string>
+    <string name="guest_name">Guest Name</string>
+    <string name="company_name">Company Name</string>
+    <string name="total_km">Total Kms</string>
+    <string name="total_hrs">Total Hrs</string>
+    <string name="location_out_time">Location Out time</string>
+    <string name="trip_details">Trip Detail</string>
+    <string name="particular">Particular</string>
+    <string name="rate">Rate</string>
+    <string name="amount">Amount</string>
+    <string name="basic_rate">Basic Rate</string>
+    <string name="extra_kms">Extra KMs</string>
+    <string name="extra_hrs">Extra Hrs</string>
+    <string name="no_upload">No data upload to server,\n Do you want to skip?</string>
+    <string name="to_upload">To upload data on the server please click photos.</string>
+
+    <string name="default_upload_website">https://www.websmithing.com/gpstracker/updatelocation.php</string>
+
+    <string name="tracking_is_off">Tracking is Off</string>
+    <string name="tracking_is_on">Tracking is On</string>
+    <string name="user_needs_to_restart_tracking">Please restart tracking to change the time interval.</string>
+    <string name="reachability_error">Cannot reach the website that you have entered. Did you spell it correctly? Does your website use http or https?</string>
+    <string name="textfields_empty_or_spaces">Please fill in both fields. User names cannot have a space.</string>
+    <string name="google_play_services_unavailable">Please go into Settings > Apps > All and enable Google Play Services.</string>
+    <string name="upload_website">upload website</string>
+    <string name="upload_frequency">Update website every:</string>
+    <string name="one_minute">1 minute</string>
+    <string name="five_minutes">5 minutes</string>
+    <string name="fifteen_minutes">15 minutes</string>
+    <string name="last_meter_reading">Last Meter Reading</string>
+    <string name="title">Title</string>
+    <string name="duty_slip">Duty Slip</string>
+    <string name="upload_slip">Please upload photo of duty slip</string>
+    <string name="otp">OTP</string>
+    <string name="start_otp">Start Trip OTP</string>
+    <string name="end_otp">End OTP</string>
+    <string name="unknown_geofence_error">Unknown Error</string>
+    <string name="geofence_not_available">Geo fence not available</string>
+    <string name="geofence_too_many_geofences">Too many geo fence</string>
+    <string name="geofence_too_many_pending_intents">Too many pending intents</string>
+    <string name="geofence_transition_invalid_type">Geo fence transition not valid</string>
+    <string name="geofence_transition_notification_text">Eco drive Geo fence</string>
+    <string name="geofence_transition_entered">Entered</string>
+    <string name="geofence_transition_exited">Exit</string>
+    <string name="unknown_geofence_transition">Unkown</string>
+    <string name="insufficient_permissions">Not granted</string>
+    <string name="geofences_added">Geo fence added</string>
+    <string name="geofences_removed">Geo fence removed</string>
+    <string name="permission_rationale">Highly required</string>
+    <string name="permission_denied_explanation">Need your permission to run</string>
+    <string name="settings">Setting</string>
+    <string name="add_geofences">Add Geofence</string>
+    <string name="remove_geofences">Remove Geofence</string>
+    <string name="no_location_detected">No location</string>
+    <string name="latitude">Latitude</string>
+    <string name="longitude">Longitude</string>
+    <string name="location_updated">location update</string>
+
+
+</resources>

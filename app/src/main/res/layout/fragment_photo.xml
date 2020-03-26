@@ -1,0 +1,295 @@
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".fragments.Photo">
+
+    <ImageView
+        android:id="@+id/home_water_mark"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_alignParentBottom="true"
+        android:contentDescription="@string/app_name"
+        android:scaleType="fitEnd"
+        android:src="@drawable/bg1" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/dp_10"
+            android:layout_marginTop="@dimen/dp_10"
+            android:text="@string/photo"
+            android:textAppearance="@style/TextAppearance.AppCompat.Body1"
+            android:textSize="@dimen/sp_20" />
+
+        <RelativeLayout
+            android:id="@+id/rl_self_photo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:id="@+id/img_self"
+                android:layout_width="@dimen/dp_40"
+                android:layout_height="@dimen/dp_40"
+                android:layout_alignParentRight="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="@dimen/dp_10"
+                android:padding="@dimen/dp_10"
+                android:scaleType="centerCrop"
+                android:src="@drawable/upload" />
+
+            <TextView
+                android:id="@+id/txt_self_uniform"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/dp_10"
+                android:layout_marginStart="@dimen/dp_10"
+                android:layout_marginTop="@dimen/dp_10"
+                android:drawablePadding="@dimen/dp_20"
+                android:drawableStart="@drawable/uniform"
+                android:padding="@dimen/dp_10"
+                android:text="@string/selfie_uniform"
+                android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                android:textSize="@dimen/sp_15" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/dp_.5"
+                android:layout_below="@+id/txt_self_uniform"
+                android:layout_gravity="center"
+                android:layout_marginLeft="@dimen/dp_20"
+                android:layout_marginRight="@dimen/dp_20"
+                android:background="@color/black_btn_color" />
+        </RelativeLayout>
+
+        <RelativeLayout
+            android:id="@+id/rl_front_photo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:id="@+id/img_front"
+                android:layout_width="@dimen/dp_40"
+                android:layout_height="@dimen/dp_40"
+                android:layout_alignParentRight="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="@dimen/dp_10"
+                android:padding="@dimen/dp_10"
+                android:scaleType="centerCrop"
+                android:src="@drawable/upload" />
+
+            <TextView
+                android:id="@+id/txt_front_photo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/dp_10"
+                android:layout_marginStart="@dimen/dp_10"
+                android:layout_marginTop="@dimen/dp_10"
+                android:drawablePadding="@dimen/dp_20"
+                android:drawableStart="@drawable/front"
+                android:padding="@dimen/dp_10"
+                android:text="@string/front_photo"
+                android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                android:textSize="@dimen/sp_15" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/dp_.5"
+                android:layout_below="@+id/txt_front_photo"
+                android:layout_gravity="center"
+                android:layout_marginLeft="@dimen/dp_20"
+                android:layout_marginRight="@dimen/dp_20"
+                android:background="@color/black_btn_color" />
+        </RelativeLayout>
+
+        <RelativeLayout
+            android:id="@+id/rl_interior_photo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:id="@+id/img_interior"
+                android:layout_width="@dimen/dp_40"
+                android:layout_height="@dimen/dp_40"
+                android:layout_alignParentRight="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="@dimen/dp_10"
+                android:padding="@dimen/dp_10"
+                android:scaleType="centerCrop"
+                android:src="@drawable/upload" />
+
+            <TextView
+                android:id="@+id/txt_interiors"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/dp_10"
+                android:layout_marginStart="@dimen/dp_10"
+                android:layout_marginTop="@dimen/dp_10"
+                android:drawablePadding="@dimen/dp_20"
+                android:drawableStart="@drawable/interior"
+                android:padding="@dimen/dp_10"
+                android:text="@string/interiors_with_amenities"
+                android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                android:textSize="@dimen/sp_15" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/dp_.5"
+                android:layout_below="@+id/txt_interiors"
+                android:layout_gravity="center"
+                android:layout_marginLeft="@dimen/dp_20"
+                android:layout_marginRight="@dimen/dp_20"
+                android:background="@color/black_btn_color" />
+        </RelativeLayout>
+
+        <RelativeLayout
+            android:id="@+id/rl_right_photo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/img_right"
+                android:layout_width="@dimen/dp_40"
+                android:layout_height="@dimen/dp_40"
+                android:layout_alignParentRight="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="@dimen/dp_10"
+                android:padding="@dimen/dp_10"
+                android:scaleType="centerCrop"
+                android:src="@drawable/upload" />
+
+            <TextView
+                android:id="@+id/txt_right_photo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/dp_10"
+                android:layout_marginStart="@dimen/dp_10"
+                android:layout_marginTop="@dimen/dp_10"
+                android:drawablePadding="@dimen/dp_10"
+                android:drawableStart="@drawable/right_view"
+                android:padding="@dimen/dp_10"
+                android:text="@string/right_photo"
+                android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                android:textSize="@dimen/sp_15" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/dp_.5"
+                android:layout_below="@+id/txt_right_photo"
+                android:layout_gravity="center"
+                android:layout_marginLeft="@dimen/dp_20"
+                android:layout_marginRight="@dimen/dp_20"
+                android:background="@color/black_btn_color" />
+        </RelativeLayout>
+
+        <RelativeLayout
+            android:id="@+id/rl_rear_photo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/img_rear"
+                android:layout_width="@dimen/dp_40"
+                android:layout_height="@dimen/dp_40"
+                android:layout_alignParentRight="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="@dimen/dp_10"
+                android:padding="@dimen/dp_10"
+                android:scaleType="centerCrop"
+                android:src="@drawable/upload" />
+
+            <TextView
+                android:id="@+id/txt_rear_photo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/dp_10"
+                android:layout_marginStart="@dimen/dp_10"
+                android:layout_marginTop="@dimen/dp_10"
+                android:drawablePadding="@dimen/dp_20"
+                android:drawableStart="@drawable/back1"
+                android:padding="@dimen/dp_10"
+                android:text="@string/rear_photo"
+                android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                android:textSize="@dimen/sp_15" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/dp_.5"
+                android:layout_below="@+id/txt_rear_photo"
+                android:layout_gravity="center"
+                android:layout_marginLeft="@dimen/dp_20"
+                android:layout_marginRight="@dimen/dp_20"
+                android:background="@color/black_btn_color" />
+        </RelativeLayout>
+
+        <RelativeLayout
+            android:id="@+id/rl_left_photo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/img_left"
+                android:layout_width="@dimen/dp_40"
+                android:layout_height="@dimen/dp_40"
+                android:layout_alignParentRight="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="@dimen/dp_10"
+                android:padding="@dimen/dp_10"
+                android:scaleType="centerCrop"
+                android:src="@drawable/upload" />
+
+            <TextView
+                android:id="@+id/txt_left_photo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/dp_10"
+                android:layout_marginStart="@dimen/dp_10"
+                android:layout_marginTop="@dimen/dp_10"
+                android:drawablePadding="@dimen/dp_10"
+                android:drawableStart="@drawable/left_view"
+                android:padding="@dimen/dp_10"
+                android:text="@string/left_photo"
+                android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                android:textSize="@dimen/sp_15" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/dp_.5"
+                android:layout_below="@+id/txt_left_photo"
+                android:layout_gravity="center"
+                android:layout_marginLeft="@dimen/dp_20"
+                android:layout_marginRight="@dimen/dp_20"
+                android:background="@color/black_btn_color" />
+        </RelativeLayout>
+
+        <Button
+            android:id="@+id/btn_ok"
+            style="@style/button_"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/dp_0"
+            android:layout_marginTop="@dimen/dp_50"
+            android:text="@string/ok" />
+
+        <Button
+            android:id="@+id/btn_skip"
+            style="@style/button_"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/dp_10"
+            android:layout_marginTop="@dimen/dp_10"
+            android:background="@color/black_btn_color"
+            android:text="@string/skip" />
+    </LinearLayout>
+
+
+</RelativeLayout>
+

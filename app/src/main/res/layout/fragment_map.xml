@@ -1,0 +1,25 @@
+<RelativeLayout
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        tools:context="fragments.FragmentMap">
+
+        <!-- TODO: Update blank fragment layout -->
+        <fragment
+            android:id="@+id/navigation_map"
+            class="com.google.android.gms.maps.SupportMapFragment"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+    <Button
+        android:id="@+id/btn_ok"
+        style="@style/button_"
+        android:layout_alignParentBottom="true"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/dp_10"
+        android:layout_marginTop="@dimen/dp_10"
+        android:background="@color/black_btn_color"
+        android:text="@string/ok" />
+    </RelativeLayout>

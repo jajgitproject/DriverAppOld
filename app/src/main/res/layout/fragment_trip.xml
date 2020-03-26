@@ -1,0 +1,85 @@
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context=".fragments.StartTrip">
+
+    <TextView
+        android:id="@+id/txt_trip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/dp_10"
+        android:layout_marginTop="@dimen/dp_10"
+        android:text="@string/trip"
+        android:textAppearance="@style/TextAppearance.AppCompat.Body1"
+        android:textSize="@dimen/sp_20" />
+
+
+
+    <TextView
+        android:id="@+id/txt_last_reading"
+        android:layout_below="@+id/txt_trip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/dp_10"
+        android:layout_marginStart="@dimen/dp_10"
+        android:layout_marginTop="@dimen/dp_5"
+        android:drawablePadding="@dimen/dp_20"
+        android:drawableStart="@drawable/meter"
+        android:padding="@dimen/dp_10"
+        android:text="@string/last_meter_reading"
+        android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+        android:textColor="@android:color/black"
+        android:textSize="@dimen/sp_15"
+        android:textStyle="bold" />
+
+    <ImageView
+        android:id="@+id/home_water_mark"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_alignParentBottom="true"
+        android:contentDescription="@string/app_name"
+        android:scaleType="fitEnd"
+        android:src="@drawable/bg1" />
+
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <Button
+            android:id="@+id/btn_no_show"
+            style="@style/button_"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/dp_15"
+            android:layout_marginTop="@dimen/dp_15"
+            android:background="@color/black_btn_color"
+            android:text="@string/no_show"
+            android:textColor="@color/white" />
+
+
+        <EditText
+            android:id="@+id/edt_meter_reading"
+            style="@style/edit_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:digits="1234567890."
+            android:drawableStart="@drawable/meter"
+            android:hint="@string/meter_reading"
+            android:inputType="numberDecimal" />
+
+        <Button
+            android:id="@+id/btn_start_trip"
+            style="@style/button_"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/dp_20"
+            android:layout_marginTop="@dimen/dp_15"
+            android:text="@string/strat_trip" />
+
+    </LinearLayout>
+</RelativeLayout>

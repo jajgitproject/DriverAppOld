@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/locationLayout"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/dp_30"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/txt_location_address"
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="@dimen/dp_30"
+        android:layout_weight="0.5"
+        android:gravity="center"
+        android:hint="@string/latitude"
+        android:textAllCaps="false"
+        android:textColorHint="@color/colorPrimaryDark"
+        android:textColor="@color/colorPrimaryDark" />
+
+    <TextView
+        android:id="@+id/txtLatitude"
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="@dimen/dp_30"
+        android:layout_weight="0.5"
+        android:gravity="center"
+        android:hint="@string/latitude"
+        android:textAllCaps="false"
+        android:textColorHint="@color/colorPrimaryDark"
+        android:textColor="@color/colorPrimaryDark" />
+
+    <TextView
+        android:id="@+id/txtLongitude"
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="@dimen/dp_30"
+        android:layout_weight="0.5"
+        android:gravity="center"
+        android:hint="@string/longitude"
+        android:textAllCaps="false"
+        android:textColorHint="@color/colorPrimary"
+        android:textColor="@color/colorPrimary" />
+</LinearLayout>

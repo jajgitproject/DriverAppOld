@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "756090486636",
+    "firebase_url": "https://ecodriverapp.firebaseio.com",
+    "project_id": "ecodriverapp",
+    "storage_bucket": "ecodriverapp.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:756090486636:android:28726f758f278b33",
+        "android_client_info": {
+          "package_name": "com.ecodriverapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "756090486636-num4ptcs786pgh56do2il98tcuiaaftf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ecodriverapp",
+            "certificate_hash": "aae4d9bb0e06c5070634dd5197e866bddb59c8c6"
+          }
+        },
+        {
+          "client_id": "756090486636-sdntvh6to0qiag09l0s5ddmn08fc2o9q.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAjQFszkQ91-tetoMB2lFVlp-KLqqbzfrc"
+        }
+      ],
+      "services": {
+        "analytics_service": {
+          "status": 1
+        },
+        "appinvite_service": {
+          "status": 2,
+          "other_platform_oauth_client": [
+            {
+              "client_id": "756090486636-sdntvh6to0qiag09l0s5ddmn08fc2o9q.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        },
+        "ads_service": {
+          "status": 2
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
