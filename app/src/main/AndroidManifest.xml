@@ -3,13 +3,18 @@
     xmlns:tools="http://schemas.android.com/tools"
     package="com.ecodriverapp"
     android:targetSandboxVersion="2"
-    tools:targetApi="o">
+    tools:targetApi="Q">
+    <queries>
+        <package android:name="com.google.android.apps.maps" />
+    </queries>
 
     <!-- Required for foreground services on P+. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -17,18 +22,26 @@
     <uses-permission android:name="android.permission.ACCESS_LOCATION_EXTRA_COMMANDS" />
     <uses-permission android:name="android.permission.REORDER_TASKS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE"
+        android:maxSdkVersion="29" />
+    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission
-        android:name="android.permission.LOCATION_HARDWARE"
-        tools:ignore="ProtectedPermissions" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
-    <uses-feature android:name="android.hardware.location.gps" />
+    <uses-feature android:name="android.hardware.camera"
+        android:required="true" />
+
+<!--    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />-->
+<!--    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />-->
+
+<!--    <uses-permission-->
+<!--        android:name="android.permission.LOCATION_HARDWARE"-->
+<!--        tools:ignore="ProtectedPermissions" />-->
+
+<!--    <uses-feature android:name="android.hardware.location.gps" />-->
+<!--    <uses-feature android:name="android.hardware.camera" />-->
 
     <supports-screens
         android:anyDensity="true"
@@ -44,8 +57,10 @@
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network_security_policy"
         android:supportsRtl="true"
+        android:largeHeap="true"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="true"
+        android:requestLegacyExternalStorage="true"
         tools:replace="android:allowBackup">
         <meta-data
             android:name="com.google.android.gms.version"
@@ -53,7 +68,10 @@
 
         <activity
             android:name=".activity.Splash"
-            android:screenOrientation="portrait">
+            android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity"
+            android:exported="true">
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <!-- <category android:name="android.intent.category.DEFAULT" /> -->
@@ -74,10 +92,12 @@
             android:name=".activity.Login"
             android:configChanges="screenSize"
             android:screenOrientation="portrait"
-            android:windowSoftInputMode="adjustPan" />
+            android:windowSoftInputMode="adjustPan"
+            tools:ignore="LockedOrientationActivity" />
         <activity
             android:name=".activity.ForgotPassword"
-            android:screenOrientation="portrait" />
+            android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity" />
         <activity
             android:name=".activity.Home"
             android:configChanges="screenSize|orientation"
@@ -86,19 +106,23 @@
             android:launchMode="singleTask"
             android:clearTaskOnLaunch="true"
             android:screenOrientation="portrait"
-            android:theme="@style/AppTheme" />
+            android:theme="@style/AppTheme"
+            tools:ignore="LockedOrientationActivity" />
         <activity
             android:name=".utils.TakeImage"
-            android:screenOrientation="portrait" />
+            android:launchMode="singleTask"
+            android:screenOrientation="fullSensor" />
 
 
-        <service android:name=".cloudMessaging.MyFirebaseMessagingService">
+        <service android:name=".cloudMessaging.MyFirebaseMessagingService"
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
 
-        <receiver android:name=".utils.MessageReceiver">
+        <receiver android:name=".utils.MessageReceiver"
+            android:exported="false">
             <intent-filter>
                 <action android:name="Driver_allotted" />
             </intent-filter>
@@ -110,7 +134,8 @@
 <!--            </intent-filter>-->
 <!--        </receiver>-->
         <receiver android:name=".utils.GpsLocationReceiver"
-            android:enabled="true">
+            android:enabled="true"
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.location.PROVIDERS_CHANGED_ACTION" />
                 <action android:name="android.intent.action.USER_PRESENT" />
@@ -120,12 +145,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".gpsTracker.GpsTrackerBootReceiver">
+        <receiver android:name=".gpsTracker.GpsTrackerBootReceiver"
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".utils.ShutdownReceiver">
+        <receiver android:name=".utils.ShutdownReceiver"
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.ACTION_SHUTDOWN" />
             </intent-filter>
@@ -156,7 +183,8 @@
         <service
             android:name=".gpsTracker.LocationUpdatesService"
             android:enabled="true"
-            android:exported="true"
+            android:exported="false"
+            android:foregroundServiceType="location"
              />
         <!--android:foregroundServiceType="location"-->
 
@@ -167,7 +195,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.provider"
+            android:authorities="com.ecodriverapp.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
@@ -177,5 +205,11 @@
 
         <!--<activity android:name=".activity.MainActivity"></activity>-->
     </application>
+
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
 
 </manifest>

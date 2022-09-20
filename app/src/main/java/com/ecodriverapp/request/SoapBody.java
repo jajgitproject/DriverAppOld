@@ -46,7 +46,7 @@ public class SoapBody {
     private SoapRequestData startTripStatus;
     @Element(name = "Signature_upload", required = false)
     @Namespace(reference = "http://ecorentacar.CustomerSignature/")
-    private SoapRequestData Signature_upload;
+    private CustomerSignature Signature_upload;
     @Element(name = "Extras_Upload", required = false)
     @Namespace(reference = "http://ecorentacar.Extras/")
     private SoapRequestData Extras_Upload;
@@ -181,8 +181,24 @@ public class SoapBody {
     @Namespace(reference = "http://ecorentacar.App-Running-Details/")
     private SoapRequestData appRunningDetails;
 
+    public void setSkip_OTP(SoapRequestData skip_OTP) {
+        Skip_OTP = skip_OTP;
+    }
+
+    @Element(name = "Skip_OTP", required = false)
+    @Namespace(reference = "http://tempuri.org/")
+    private SoapRequestData Skip_OTP;
+
+    @Element(name = "SaveLatLonArray", required = false)
+    @Namespace(reference = "http://tempuri.org/")
+    private LatLon SaveLatLonArray;
+
     public SoapRequestData getUploadLatLon() {
         return uploadLatLon;
+    }
+
+    public void setLatLonArray(LatLon array) {
+        this.SaveLatLonArray = array;
     }
 
     public void setUploadLatLon(SoapRequestData uploadLatLon) {
@@ -297,7 +313,7 @@ public class SoapBody {
         End_Trip = endTrip;
     }
 
-    public void setCustomerSignature(SoapRequestData Signature_upload) {
+    public void setCustomerSignature(CustomerSignature Signature_upload) {
         this.Signature_upload = Signature_upload;
     }
 

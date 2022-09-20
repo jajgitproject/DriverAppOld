@@ -32,7 +32,7 @@ import java.util.List;
  * @since 15/6/16.
  */
 @Root(name = "Login_validateResult", strict = false)
-public class   SoapResponseResult implements Serializable {
+public class SoapResponseResult implements Serializable {
 
     @Element(name = "Cab_type", required = false)
     private String Cab_Type;
@@ -58,6 +58,13 @@ public class   SoapResponseResult implements Serializable {
 
     @Element(name = "others", required = false)
     private String others;
+
+    public String getType() {
+        return type;
+    }
+
+    @Element(name = "type", required = false)
+    private String type;
 
     public String getExtra_Hrs_total() {
         return Extra_Hrs_total;
@@ -194,6 +201,9 @@ public class   SoapResponseResult implements Serializable {
 
     @Element(name = "AppUrl", required = false)
     private String appUrl;
+
+    @Element(name = "signature", required = false)
+    private String signature;
 
     public String getLatestVersion() {
         return latestVersion;

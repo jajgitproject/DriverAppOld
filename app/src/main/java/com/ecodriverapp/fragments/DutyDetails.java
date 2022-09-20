@@ -1,17 +1,21 @@
 package com.ecodriverapp.fragments;
 
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
-import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentTransaction;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
+
 import com.ecodriverapp.R;
+import com.ecodriverapp.activity.Home;
 import com.ecodriverapp.callbacks.HomeTitleChangeListener;
 import com.ecodriverapp.network.ClientConnection;
 import com.ecodriverapp.network.ClientService;
@@ -93,6 +97,12 @@ public class DutyDetails extends Fragment implements View.OnLongClickListener {
         view.findViewById(R.id.btn_cancel).setOnLongClickListener(this);
         view.findViewById(R.id.btn_location_out).setEnabled(false);
         view.findViewById(R.id.btn_location_out).setOnLongClickListener(this);
+        view.findViewById(R.id.ll_mobile).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(Intent.ACTION_DIAL).setData(Uri.parse("tel:01140794079")));
+            }
+        });
         return view;
     }
 
@@ -146,10 +156,45 @@ public class DutyDetails extends Fragment implements View.OnLongClickListener {
     }
 
 
-
     @Override
     public void onDetach() {
         super.onDetach();
+    }
+
+    private void serviceOnGoOffDuty() throws Exception {
+        if(!ClientConnection.getInstance().isNetworkAvailable(getActivity())){
+            Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        SoapEnvelop envelop = new SoapEnvelop();
+        SoapBody body = new SoapBody();
+        SoapRequestData data = new SoapRequestData();
+        data.setToken(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.TOKEN));
+        data.setStatus("ON DUTY");
+        body.setDriverStatusData(data);
+        envelop.setBody(body);
+
+        ClientService service = ClientConnection.getInstance().createService();
+        service.requestDriverStatus(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
+            @Override
+            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
+                if (response.isSuccessful() && response.body().getBody().getDriverStatusData().getDriverStatusResultData().getRequestkey().equalsIgnoreCase("Update_Driver_Status")) {
+                    SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.DRIVERSTATUS, "ON DUTY");
+                    try {
+                        tripStatus("Driver Accept Duty");
+                    } catch (Exception e) {
+                        ProgressHUD.cancelDialog();
+                        e.printStackTrace();
+                    }
+                }
+                ProgressHUD.cancelDialog();
+            }
+
+            @Override
+            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
+                ProgressHUD.cancelDialog();
+            }
+        });
     }
 
     private void tripStatus(final String status) throws Exception {
@@ -170,17 +215,17 @@ public class DutyDetails extends Fragment implements View.OnLongClickListener {
 
                     if (result.getTripstatus().equalsIgnoreCase("Driver Accept Duty")) {
                         SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.DUTYACCEPTED, true);
-                        getActivity().getSupportFragmentManager().popBackStack(getFragmentManager().getBackStackEntryCount() - 1, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+                        getActivity().getSupportFragmentManager().popBackStack();
 //                        transactFragment(Photo.newInstance(duty.getBooking_number(),duty.getPickup_place()));
                         SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.PICKUP, duty.getPickup_place());
 //                        SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.BOOKING_NO,duty.getBooking_number());
                     } else if (result.getTripstatus().equalsIgnoreCase("Driver Cancel Duty")) {
                         SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.DUTYACCEPTED, false);
-                        getActivity().getSupportFragmentManager().popBackStack(getFragmentManager().getBackStackEntryCount() - 1, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+                        getActivity().getSupportFragmentManager().popBackStack();
 
                     } else if (result.getTripstatus().equalsIgnoreCase("Driver Have A Problem")) {
                         SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.DUTYACCEPTED, false);
-                        getActivity().getSupportFragmentManager().popBackStack(getFragmentManager().getBackStackEntryCount() - 1, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+                        getActivity().getSupportFragmentManager().popBackStack();
 
                     }
 
@@ -212,6 +257,8 @@ public class DutyDetails extends Fragment implements View.OnLongClickListener {
 
     private void setDetails(View view) {
         ((TextView) view.findViewById(R.id.txt_booking_package)).setText(duty.getBooking_number() + "\n" + duty.getPackage());
+        ((TextView) view.findViewById(R.id.txt_slip_no)).setText(duty.getDsNo());
+        ((TextView) view.findViewById(R.id.txt_guest_mobile)).setText(duty.getGuest_mobile());
         ((TextView) view.findViewById(R.id.txt_location_address)).setText(duty.getCity() + " " + duty.getPickup_place());
         ((TextView) view.findViewById(R.id.txt_date_time)).setText(duty.getPickup_date().substring(0, 10) + " " + duty.getPickup_time());
         ((TextView) view.findViewById(R.id.txt_name_company_name)).setText(duty.getGuest_name() + " " + duty.getCompany_name());
@@ -238,13 +285,14 @@ public class DutyDetails extends Fragment implements View.OnLongClickListener {
 
                 ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, false).show();
                 try {
-                    tripStatus("Driver Accept Duty");
+                    serviceOnGoOffDuty();
+//                    tripStatus("Driver Accept Duty");
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
                 break;
             case R.id.btn_cancel:
-                getActivity().getSupportFragmentManager().popBackStack(getFragmentManager().getBackStackEntryCount() - 1, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+                getActivity().getSupportFragmentManager().popBackStack();
 //                try {
 //                    tripStatus("Driver Cancel Duty");
 //                } catch (Exception e) {
@@ -338,18 +386,21 @@ public class DutyDetails extends Fragment implements View.OnLongClickListener {
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
                 if (response.isSuccessful()) {
                     if (response.body() != null && response.body().getBody() != null && response.body().getBody().getCheckPhotosUploadResponse() != null && response.body().getBody().getCheckPhotosUploadResponse().getCheckPhotosUploadResult() != null) {
-                        if (response.body().getBody().getCheckPhotosUploadResponse().getCheckPhotosUploadResult().getStatus().equalsIgnoreCase("SUCCESS") && duty != null && duty.getBooking_number() != null) {
+                        if (response.body().getBody().getCheckPhotosUploadResponse().getCheckPhotosUploadResult().getStatus().equalsIgnoreCase("SUCCESS")
+                                && duty != null && duty.getBooking_number() != null && SharedPreferenceWriter.getInstance(getActivity()).getInt(SPreferenceKey.PHOTO_UPLOADED) >= 6) {
                             mListener.onLocationOut(duty.getBooking_number(), 1);
                         } else if (response.body().getBody().getCheckPhotosUploadResponse().getCheckPhotosUploadResult().getStatus() != null
-                                && response.body().getBody().getCheckPhotosUploadResponse().getCheckPhotosUploadResult().getStatus().equalsIgnoreCase("FAILURE") && duty != null && duty.getBooking_number() != null) {
+                                && response.body().getBody().getCheckPhotosUploadResponse().getCheckPhotosUploadResult().getStatus().equalsIgnoreCase("FAILURE")
+                                && duty != null && duty.getBooking_number() != null) {
                             String msg = response.body().getBody().getCheckPhotosUploadResponse().getCheckPhotosUploadResult().getMessage();
                             Toast.makeText(getActivity(), msg != null ? msg : "Something went wrong, please try again", Toast.LENGTH_SHORT).show();
+                            transactFragment(Photo.newInstance(duty.getBooking_number(), ""));
+                        } else if (SharedPreferenceWriter.getInstance(getActivity()).getInt(SPreferenceKey.PHOTO_UPLOADED) != 6) {
+                            Toast.makeText(getActivity(),"Please upload all photos, body temperature & self declaration !", Toast.LENGTH_SHORT).show();
                             transactFragment(Photo.newInstance(duty.getBooking_number(), ""));
                         } else {
                             String msg = response.body().getBody().getCheckPhotosUploadResponse().getCheckPhotosUploadResult().getMessage();
                             Toast.makeText(getActivity(), msg != null ? msg : "Something went wrong, please try again", Toast.LENGTH_SHORT).show();
-
-
                         }
 
                     }
@@ -376,8 +427,6 @@ public class DutyDetails extends Fragment implements View.OnLongClickListener {
      * "http://developer.android.com/training/basics/fragments/communicating.html"
      * >Communicating with Other Fragments</a> for more information.
      */
-
-
 
 
     private void serviceGTrack(final String status) throws Exception {

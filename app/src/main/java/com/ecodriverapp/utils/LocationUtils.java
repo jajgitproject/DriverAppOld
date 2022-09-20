@@ -92,6 +92,7 @@ public class LocationUtils implements GoogleApiClient.ConnectionCallbacks, Googl
         }
     }
 
+
     public static LocationUtils getContext() {
         if (mContext == null) {
             return null;

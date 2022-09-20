@@ -1,7 +1,14 @@
 package com.ecodriverapp.request;
 
+import android.content.Context;
+import android.location.Address;
+import android.location.Geocoder;
+
 import org.simpleframework.xml.Element;
 import org.simpleframework.xml.Root;
+
+import java.util.List;
+import java.util.Locale;
 
 @Root(name = "End_Trip", strict = false)
 public class EndTrip {
@@ -17,6 +24,8 @@ public class EndTrip {
     public String getBookingNo() {
         return BookingNo;
     }
+
+
 
     public EndTrip setBookingNo(String bookingNo) {
         BookingNo = bookingNo;
@@ -131,7 +140,6 @@ public class EndTrip {
     @Element(name = "GarageInTime", required = false)
     String GarageInTime;
 
-    @Element(name = "image", required = false)
     String image;
 
     @Element(name = "map", data=true, required = false)
@@ -142,6 +150,8 @@ public class EndTrip {
 
     @Element(name = "log", required = false)
     String log;
+    @Element(name = "Count", required = false)
+    String count;
 
     @Element(name = "running_details", required = false)
     public String running_details;
@@ -155,8 +165,16 @@ public class EndTrip {
         return this;
     }
 
+    public EndTrip setCount(String count) {
+        this.count = count;
+        return this;
+    }
+
     public String getGarageLng() {
         return garageLng;
+    }
+    public String getCount() {
+        return count;
     }
 
     public EndTrip setGarageLng(String garageLng) {

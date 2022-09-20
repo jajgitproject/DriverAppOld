@@ -22,6 +22,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.ecodriverapp.R;
+import com.ecodriverapp.activity.Home;
 import com.ecodriverapp.callbacks.HomeTitleChangeListener;
 import com.ecodriverapp.callbacks.MyLocationListener;
 import com.ecodriverapp.databaseHandler.DatabaseHandler;
@@ -253,6 +254,8 @@ public class ClientLocation extends Fragment implements OnMapReadyCallback,MyLoc
             }
         }
         else {
+            googleMap.getUiSettings().setAllGesturesEnabled(true);
+            googleMap.getUiSettings().setMapToolbarEnabled(true);
             Duty d = new DatabaseHandler(getActivity()).getDuty(booking_id);
             if (d.getService_location_lat() != null && !d.getService_location_lat().equalsIgnoreCase("") && d.getService_location_long() != null && !d.getService_location_long().equalsIgnoreCase("")) {
                 MarkerOptions markerDestination = new MarkerOptions();
@@ -368,7 +371,7 @@ public class ClientLocation extends Fragment implements OnMapReadyCallback,MyLoc
             public void onSuccess(SoapResponseResult result) {
 
                 if (result.getStatus().equalsIgnoreCase("SUCCESS") && result.getRequestkey().equalsIgnoreCase("UpdateTripStatus") && result.getTripstatus().equalsIgnoreCase("Reached pickup point")) {
-
+                    SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.TRIP_STATUS, "Reached pickup point");
 
 
                     Objects.requireNonNull(getActivity()).getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);

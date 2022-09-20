@@ -225,6 +225,18 @@ public class SoapResponseBody {
     @Namespace(reference = "http://ecorentacar.MissingAppLatLong/")
     private SoapResponseResponse missingAppLatLong ;
 
+    public SoapResponseResponse getSkip_OTPResponse() {
+        return Skip_OTPResponse;
+    }
+
+    @Element(name = "Skip_OTPResponse", required = false)
+    @Namespace(reference = "http://tempuri.org/")
+    private SoapResponseResponse Skip_OTPResponse ;
+
+    @Element(name = "SaveLatLonArrayResponse", required = false)
+    @Namespace(reference = "http://tempuri.org/")
+    private SoapResponseResponse saveLatLonArrayResponse ;
+
     public SoapResponseResponse getLocationOutStatusResponse() {
         return locationOutStatusResponse;
     }
@@ -351,5 +363,9 @@ public class SoapResponseBody {
 
     public void setResponse(SoapResponseResponse data) {
         this.data = data;
+    }
+
+    public SoapResponseResponse getSaveLatLonArrayResponse() {
+        return saveLatLonArrayResponse;
     }
 }

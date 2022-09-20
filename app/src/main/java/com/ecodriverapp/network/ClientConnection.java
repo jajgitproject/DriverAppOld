@@ -15,6 +15,10 @@ import org.simpleframework.xml.strategy.Strategy;
 
 import java.util.concurrent.TimeUnit;
 
+import javax.net.ssl.HostnameVerifier;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLSession;
+
 import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Retrofit;
@@ -54,6 +58,24 @@ public class ClientConnection {
             OkHttpClient.Builder httpClient = new OkHttpClient.Builder();
             // add your other interceptors …
 
+            httpClient.hostnameVerifier(new HostnameVerifier() {
+                @Override
+                public boolean verify(String hostname, SSLSession session) {
+                    //return true;
+                    HostnameVerifier hv =
+                            HttpsURLConnection.getDefaultHostnameVerifier();
+                    return hv.verify("ecosrentacar.com", session);
+                }
+            });
+            httpClient.hostnameVerifier(new HostnameVerifier() {
+                @Override
+                public boolean verify(String hostname, SSLSession session) {
+                    //return true;
+                    HostnameVerifier hv =
+                            HttpsURLConnection.getDefaultHostnameVerifier();
+                    return hv.verify("www.ecodriverapp.in", session);
+                }
+            });
             // add logging as last interceptor
             httpClient.addInterceptor(logging)
                     .connectTimeout(2, TimeUnit.MINUTES)

@@ -191,14 +191,14 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         PendingIntent pendingIntent;
         if (SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.LOGGEDIN)) {
             pendingIntent = PendingIntent.getActivity(this, i /* Request code */, new Intent(),
-                    PendingIntent.FLAG_UPDATE_CURRENT);
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         } else {
             Intent intent = new Intent(this, Login.class);
             intent.putExtra("driver_data", bean);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
             pendingIntent = PendingIntent.getActivity(this, i /* Request code */, intent,
-                    PendingIntent.FLAG_ONE_SHOT);
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_ONE_SHOT);
         }
 
 

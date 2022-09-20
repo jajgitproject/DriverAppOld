@@ -47,6 +47,10 @@
             android:icon="@drawable/location_out"
             android:title="Home Location" />
         <item
+            android:id="@+id/pending"
+            android:icon="@drawable/upload"
+            android:title="Pending Duties" />
+        <item
             android:id="@+id/logout"
             android:icon="@drawable/log_out"
             android:title="Logout" />

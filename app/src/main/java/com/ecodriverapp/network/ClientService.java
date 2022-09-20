@@ -173,4 +173,12 @@ public interface ClientService {
     @Headers({"Content-Type: text/xml", "Accept-Charset: utf-8"})
     @POST("EndTrip.asmx")
     Call<SoapResponseEnvelope> endTheTrip(@Body SoapEnvelop body);
+
+    @Headers({"Content-Type: text/xml", "Accept-Charset: utf-8"})
+    @POST("SkipOTP.asmx")
+    Call<SoapResponseEnvelope> skipOtp(@Body SoapEnvelop body);
+
+    @Headers({"Content-Type: text/xml", "Accept-Charset: utf-8"})
+    @POST("LatLonArray.asmx")
+    Call<SoapResponseEnvelope> latLon(@Body SoapEnvelop body);
 }

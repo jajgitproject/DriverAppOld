@@ -47,4 +47,8 @@ class Utils {
     static String getLocationTitle(Context context) {
         return context.getResources().getString(R.string.app_name);
     }
+
+    static String getString(Context context, int resource) {
+        return context.getResources().getString(resource);
+    }
 }

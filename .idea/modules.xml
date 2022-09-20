@@ -2,8 +2,11 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/EcoDriverApp.iml" filepath="$PROJECT_DIR$/EcoDriverApp.iml" group="EcoDriverApp" />
-      <module fileurl="file://$PROJECT_DIR$/app/app.iml" filepath="$PROJECT_DIR$/app/app.iml" group="EcoDriverApp/app" />
+      <module fileurl="file://$PROJECT_DIR$/EcoDriverApp.iml" filepath="$PROJECT_DIR$/EcoDriverApp.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/app/EcoDriverApp.app.iml" filepath="$PROJECT_DIR$/.idea/modules/app/EcoDriverApp.app.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/app/EcoDriverApp.app.androidTest.iml" filepath="$PROJECT_DIR$/.idea/modules/app/EcoDriverApp.app.androidTest.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/app/EcoDriverApp.app.main.iml" filepath="$PROJECT_DIR$/.idea/modules/app/EcoDriverApp.app.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/app/EcoDriverApp.app.unitTest.iml" filepath="$PROJECT_DIR$/.idea/modules/app/EcoDriverApp.app.unitTest.iml" />
     </modules>
   </component>
 </project>

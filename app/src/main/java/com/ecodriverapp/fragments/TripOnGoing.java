@@ -16,13 +16,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.provider.Settings;
-import androidx.annotation.NonNull;
-import androidx.annotation.RequiresApi;
-import com.google.android.material.navigation.NavigationView;
-import androidx.core.app.ActivityCompat;
-import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentTransaction;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.View;
@@ -33,6 +26,13 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.TimePicker;
 import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
+import androidx.core.app.ActivityCompat;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
 
 import com.ecodriverapp.R;
 import com.ecodriverapp.callbacks.HomeTitleChangeListener;
@@ -60,6 +60,7 @@ import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.LatLngBounds;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
+import com.google.android.material.navigation.NavigationView;
 
 import java.util.Calendar;
 import java.util.Objects;
@@ -151,8 +152,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
 
     public void dialogOTP() {
-
-        final Dialog dialog = new Dialog(Objects.requireNonNull(getActivity()), R.style.MyDialogTheme);
+        final Dialog dialog = new Dialog(requireActivity(), R.style.MyDialogTheme);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(R.layout.start_otp);
         Objects.requireNonNull(dialog.getWindow()).setBackgroundDrawable(new ColorDrawable(Color.parseColor("#00000000")));
@@ -167,7 +167,6 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
                     if (d.isAppBased()) {
                         try {
                             transactFragment(Customer_Sign.newInstance(meterReading, booking_id));
-
                         } catch (Exception e) {
                             e.printStackTrace();
                         }
@@ -180,8 +179,32 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
             }
         });
 
+        dialog.findViewById(R.id.btn_skip_otp).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+//                try {
+//                    skipOtp(dialog);
+//                } catch (Exception e) {
+//                    e.printStackTrace();
+//                }
+                SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.SKIP, true);
+
+                if (d.isAppBased()) {
+                    try {
+                        transactFragment(Customer_Sign.newInstance(meterReading, booking_id));
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                } else {
+                    dialogWindow();
+                }
+                dialog.dismiss();
+            }
+        });
+
         dialog.show();
     }
+
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
@@ -199,7 +222,9 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
         view.findViewById(R.id.btn_end).setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View v) {
-                if (d.isEndOTP()) {
+                if (SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.SKIP)) {
+                    transactFragment(Customer_Sign.newInstance(meterReading, booking_id));
+                } else if (d.isEndOTP()) {
                     dialogOTP();
                 } else if (d.isAppBased()) {
                     try {
@@ -260,8 +285,8 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
     public void onPrepareOptionsMenu(Menu menu) {
         if (menu != null) {
             this.menu = menu;
-            if (menu.findItem(R.id.navigation) != null) {
-                menu.findItem(R.id.navigation).setVisible(false);
+            if (menu.findItem(R.id.trip) != null) {
+                menu.findItem(R.id.trip).setVisible(true);
             }
             super.onPrepareOptionsMenu(menu);
         }
@@ -269,15 +294,15 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
     @Override
     public void onDetach() {
-        mListener=null;
-        if (menu != null && menu.findItem(R.id.navigation) != null) {
-            menu.findItem(R.id.navigation).setVisible(false);
+        mListener = null;
+        if (menu != null && menu.findItem(R.id.trip) != null) {
+            menu.findItem(R.id.trip).setVisible(false);
         }
         super.onDetach();
     }
 
     private void hideItem() {
-        NavigationView navigationView = Objects.requireNonNull(getActivity()).findViewById(R.id.nav_view);
+        NavigationView navigationView = requireActivity().findViewById(R.id.nav_view);
         if (navigationView != null && navigationView.getMenu() != null && navigationView.getMenu().findItem(R.id.logout) != null) {
             navigationView.getMenu().findItem(R.id.logout).setVisible(false);
         }
@@ -293,7 +318,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
     public void onMapReady(GoogleMap googleMap) {
         this.googleMap = googleMap;
         googleMap.setOnMapLoadedCallback(TripOnGoing.this);
-        if (ActivityCompat.checkSelfPermission(Objects.requireNonNull(getActivity()), Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(getActivity(), Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+        if (ActivityCompat.checkSelfPermission(requireActivity(), Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(requireActivity(), Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             // TODO: Consider calling
             //    ActivityCompat#requestPermissions
             // here to request the missing permissions, and then overriding
@@ -312,6 +337,8 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
                 requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, CAMERA_EXTERNAL_STORAGE_PERMISSION_REQUEST_CODE);
             }
         } else {
+            googleMap.getUiSettings().setAllGesturesEnabled(true);
+            googleMap.getUiSettings().setMapToolbarEnabled(true);
             Duty d = new DatabaseHandler(getActivity()).getDuty(booking_id);
             if (d.getFinal_lat() != null && !d.getFinal_lat().equalsIgnoreCase("") && !d.getFinal_lat().equalsIgnoreCase("0.0") && d.getFinal_lat() != null && !d.getFinal_lng().equalsIgnoreCase("") && !d.getFinal_lng().equalsIgnoreCase("0.0")) {
                 MarkerOptions markerDestination = new MarkerOptions();
@@ -372,8 +399,13 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
     private void transactFragment(Fragment fragment) {
         SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.FRAGMENT, fragment.getClass().getSimpleName());
+        SharedPreferenceWriter.getInstance(getActivity()).writeLongValue(SPreferenceKey.END_TRIP_TIME, myLocation.getTime());
+        SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.LAT, String.valueOf(myLocation.getLatitude()));
+        SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.LNG, String.valueOf(myLocation.getLongitude()));
+        SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.PATH_RECORDING, false);
+        SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.TRACKING_STARTED, false);
         ProgressHUD.cancelDialog();
-        FragmentManager fm = Objects.requireNonNull(getActivity()).getSupportFragmentManager();
+        FragmentManager fm = requireActivity().getSupportFragmentManager();
         FragmentTransaction ft = fm.beginTransaction();
         ft.replace(R.id.container, fragment);
         ft.addToBackStack("from_welcome");
@@ -383,14 +415,14 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
 
     public void dialogWindow() {
-        final Dialog dialog = new Dialog(Objects.requireNonNull(getActivity()), R.style.MyDialogTheme);
+        final Dialog dialog = new Dialog(requireActivity(), R.style.MyDialogTheme);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(R.layout.location_out);
         Objects.requireNonNull(dialog.getWindow()).setBackgroundDrawable(new ColorDrawable(Color.parseColor("#00000000")));
         dialog.setCancelable(false);
         final DatabaseHandler db = new DatabaseHandler(getActivity());
         final Duty d = db.getDuty(booking_id);
-         last_reading = d.getMeterReading();
+        last_reading = d.getMeterReading();
 
 
         ((TextView) dialog.findViewById(R.id.dialog_title)).setText(R.string.end_trip);
@@ -400,7 +432,6 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
             @Override
             public void onClick(View v) {
                 dialog.dismiss();
-
             }
         });
 
@@ -411,13 +442,13 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
 
                     if (!((EditText) dialog.findViewById(R.id.edt_reading)).getText().toString().trim().isEmpty()) {
-                        int current=Integer.parseInt(((EditText) dialog.findViewById(R.id.edt_reading)).getText().toString());
+                        int current = Integer.parseInt(((EditText) dialog.findViewById(R.id.edt_reading)).getText().toString());
 
                         if (last_reading < current) {
                             db.close();
                             meterReading = ((EditText) dialog.findViewById(R.id.edt_reading)).getText().toString();
-                            int distance=current-last_reading;
-                            SharedPreferenceWriter.getInstance(getActivity()).writeIntValue(SPreferenceKey.METER,distance);
+                            int distance = current - last_reading;
+                            SharedPreferenceWriter.getInstance(getActivity()).writeIntValue(SPreferenceKey.METER, distance);
                             transactFragment(Customer_Sign.newInstance(meterReading, booking_id));
                             dialog.dismiss();
                         } else {
@@ -464,7 +495,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
 //        Toast.makeText(getActivity(),"Location Changed",Toast.LENGTH_SHORT).show();
             int width = getResources().getDisplayMetrics().widthPixels;
-            int height = Objects.requireNonNull(supportMapFragment.getView()).getHeight();
+            int height = supportMapFragment.requireView().getHeight();
             int padding = (int) (width * 0.12); // offset from edges of the map 12% of screen
 
             if (width != 0 && height != 0 && padding != 0) {
@@ -512,7 +543,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
             }
         }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), true);
 
-        DatePickerDialog dialog = new DatePickerDialog(Objects.requireNonNull(getActivity()), new DatePickerDialog.OnDateSetListener() {
+        DatePickerDialog dialog = new DatePickerDialog(requireActivity(), new DatePickerDialog.OnDateSetListener() {
             @Override
             public void onDateSet(DatePicker datePicker, final int i, final int i1, final int i2) {
                 new Handler().post(new Runnable() {
@@ -575,8 +606,6 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
                 ProgressHUD.cancelDialog();
             }
         });
-
-
     }
 
 

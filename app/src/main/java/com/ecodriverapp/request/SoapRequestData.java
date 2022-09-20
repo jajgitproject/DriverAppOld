@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * Created by mobulous1 on 1/2/17.
  */
-@RootList(value = {@Root(name = "Login_validate", strict = false), @Root(name = "Booking_info", strict = false), @Root(name = "Image_upload", strict = false), @Root(name = "Update_Driver_Status", strict = false), @Root(name = "Special_Instruction", strict = false), @Root(name = "Forgot_Password", strict = false), @Root(name = "Log_out", strict = false), @Root(name = "UpdateLocationOutStatus", strict = false), @Root(name = "Amenities_Status", strict = false), @Root(name = "UpdateTripStatus", strict = false), @Root(name = "StartTripReading", strict = false), @Root(name = "Signature_upload", strict = false), @Root(name = "Extras_Upload", strict = false), @Root(name = "End_the_Trip", strict = false), @Root(name = "Get_Customer_Bill", strict = false), @Root(name = "Skip_Photo", strict = false), @Root(name = "Driver_Camera_Prob", strict = false), @Root(name = "No_Amenities_Booking", strict = false), @Root(name = "No_Pic_Booking_info", strict = false), @Root(name = "Location_Out_Status", strict = false), @Root(name = "CallMe_Status", strict = false), @Root(name = "CallMe_Status", strict = false), @Root(name = "TNC_Status", strict = false), @Root(name = "Update_Time", strict = false), @Root(name = "TNC", strict = false), @Root(name = "TotalKMS_Time", strict = false), @Root(name = "Upload_latlon", strict = false), @Root(name = "DriverHome", strict = false), @Root(name = "Booking_status", strict = false), @Root(name = "Save_Driver_PhoneStatus", strict = false), @Root(name = "App_Version", strict = false), @Root(name = "SendData", strict = false), @Root(name = "Map_upload", strict = false), @Root(name = "Driver_Car_Validate", strict = false), @Root(name = "geoCage", strict = false), @Root(name = "Upload_Missinglatlon", strict = false), @Root(name = "AppRunningDetails", strict = false), @Root(name = "End_Trip", strict = false)})
+@RootList(value = {@Root(name = "Login_validate", strict = false), @Root(name = "Booking_info", strict = false),@Root(name = "Skip_OTP", strict = false), @Root(name = "Image_upload", strict = false), @Root(name = "Update_Driver_Status", strict = false), @Root(name = "Special_Instruction", strict = false), @Root(name = "Forgot_Password", strict = false), @Root(name = "Log_out", strict = false), @Root(name = "UpdateLocationOutStatus", strict = false), @Root(name = "Amenities_Status", strict = false), @Root(name = "UpdateTripStatus", strict = false), @Root(name = "StartTripReading", strict = false), @Root(name = "Signature_upload", strict = false), @Root(name = "Extras_Upload", strict = false), @Root(name = "End_the_Trip", strict = false), @Root(name = "Get_Customer_Bill", strict = false), @Root(name = "Skip_Photo", strict = false), @Root(name = "Driver_Camera_Prob", strict = false), @Root(name = "No_Amenities_Booking", strict = false), @Root(name = "No_Pic_Booking_info", strict = false), @Root(name = "Location_Out_Status", strict = false), @Root(name = "CallMe_Status", strict = false), @Root(name = "CallMe_Status", strict = false), @Root(name = "TNC_Status", strict = false), @Root(name = "Update_Time", strict = false), @Root(name = "TNC", strict = false), @Root(name = "TotalKMS_Time", strict = false), @Root(name = "Upload_latlon", strict = false), @Root(name = "DriverHome", strict = false), @Root(name = "Booking_status", strict = false), @Root(name = "Save_Driver_PhoneStatus", strict = false), @Root(name = "App_Version", strict = false), @Root(name = "SendData", strict = false), @Root(name = "Map_upload", strict = false), @Root(name = "Driver_Car_Validate", strict = false), @Root(name = "geoCage", strict = false), @Root(name = "Upload_Missinglatlon", strict = false), @Root(name = "AppRunningDetails", strict = false), @Root(name = "End_Trip", strict = false), @Root(name = "SaveLatLonArray", strict = false)})
 public class SoapRequestData {
 
     @Element(name = "User_mobile", required = false)
@@ -89,6 +89,13 @@ public class SoapRequestData {
     private String device_imei;
     @Element(name = "device_model", required = false)
     private String device_model;
+
+    public void setActual_time(String actual_time) {
+        this.actual_time = actual_time;
+    }
+
+    @Element(name = "ActualTime", required = false)
+    String actual_time;
 
     public String getAddress() {
         return address;
@@ -230,6 +237,12 @@ public class SoapRequestData {
     private String time;
     @Element(name = "date", required = false)
     private String date;
+    public void setData(String data) {
+        this.data = data;
+    }
+
+    @Element(name = "data", required = false)
+    private String data;
 
     public void setRunning_details(String running_details) {
         this.running_details = running_details;
@@ -303,12 +316,18 @@ public class SoapRequestData {
     @Element(name = "map", required = false)
     private String map;
 
+    @Element(name = "Count", required = false)
+    private String count;
+
     public void setMissing_data(List<MissingLocation> missing_data) {
         this.missing_data = missing_data;
     }
 
     @ElementList(name = "missingData", data = true,required = false)
     private List<MissingLocation> missing_data;
+
+    @ElementList(name = "latLon", data = true,required = false)
+    private List<String> latLon;
 
     public String getBookingNumber() {
         return BookingNumber;
@@ -525,6 +544,11 @@ public class SoapRequestData {
 
     public void setMap(String map) {
         this.map=map;
+    }
+
+    public SoapRequestData setCount(String count) {
+        this.count = count;
+        return this;
     }
 
 //    @Element(name = "inputParameters",required = false)

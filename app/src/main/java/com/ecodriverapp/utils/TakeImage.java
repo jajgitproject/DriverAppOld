@@ -8,41 +8,56 @@ import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapFactory.Options;
+import android.graphics.Canvas;
 import android.graphics.Matrix;
+import android.graphics.Paint;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.Settings;
+import android.util.Log;
+import android.widget.Toast;
+
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
-import android.widget.Toast;
-
-import com.ecodriverapp.BuildConfig;
 
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
+import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class TakeImage extends Activity {
     public static final int RECORD_PERMISSION_REQUEST_CODE = 1;
     public static final int EXTERNAL_STORAGE_PERMISSION_REQUEST_CODE = 2;
     public static final int CAMERA_EXTERNAL_STORAGE_PERMISSION_REQUEST_CODE = 4;
     public static final int CAMERA_PERMISSION_REQUEST_CODE = 3;
-    public static String path = "";
     private final int CAMERA_PIC_REQUEST = 1888, REQ_CODE_PICK_IMAGE = 1;
-    private final String capture_dir = Environment.getExternalStorageDirectory() + "/EcoDriver/";
     Activity activity;
+    private String currentPhotoPath = "";
     MarshMallowPermission marshMallowPermission = new MarshMallowPermission(this);
     Uri imageFileUri;
 
 
-    public TakeImage() {
+    private File createImageFile() throws IOException {
+        // Create an image file name
+        String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
+        String imageFileName = "JPEG_" + timeStamp + "_";
+        File storageDir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+        File image = File.createTempFile(
+                imageFileName,  /* prefix */
+                ".jpg",         /* suffix */
+                storageDir      /* directory */
+        );
 
-    }
-
-    public TakeImage(Activity activity) {
-        this.activity = activity;
+        // Save a file: path for use with ACTION_VIEW intents
+        currentPhotoPath = image.getAbsolutePath();
+        return image;
     }
 
     @Override
@@ -53,36 +68,21 @@ public class TakeImage extends Activity {
         if (b != null) {
             String image_from = b.getString("from");
             if (image_from != null && image_from.equalsIgnoreCase("camera")) {
-                File file = new File(capture_dir);
-                if (!file.exists()) {
-                    file.mkdirs();
+                File photoFile = null;
+                try {
+                    photoFile = createImageFile();
+                } catch (IOException e) {
+                    e.printStackTrace();
                 }
-                path = capture_dir + System.currentTimeMillis() + ".jpg";
 //                imageFileUri = Uri.fromFile(new File(path));
-                imageFileUri = FileProvider.getUriForFile(this,
-                        BuildConfig.APPLICATION_ID + ".provider",
-                        new File(path));
                 if (!marshMallowPermission.checkPermissionForCamera()) {
                     marshMallowPermission.requestPermissionForCamera();
-                } else {
-                    Intent cameraIntent = new Intent(
-                            android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
-                    cameraIntent.setFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                    cameraIntent.putExtra(android.provider.MediaStore.EXTRA_OUTPUT,
-                            imageFileUri);
+                } else if (photoFile != null) {
+                    imageFileUri = FileProvider.getUriForFile(this, "com.ecodriverapp.fileprovider", photoFile);
+                    Intent cameraIntent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                    cameraIntent.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, imageFileUri);
+                    cameraIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                     startActivityForResult(cameraIntent, CAMERA_PIC_REQUEST);
-                }
-            } else if (image_from != null && image_from.equalsIgnoreCase("gallery")) {
-
-                if (!marshMallowPermission.checkPermissionForExternalStorage()) {
-                    marshMallowPermission.requestPermissionForExternalStorage();
-                } else {
-                    Intent intent = new Intent(
-                            Intent.ACTION_PICK,
-                            android.provider.MediaStore.Images.Media.INTERNAL_CONTENT_URI);
-                    intent.setType("image/*");
-                    intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
-                    startActivityForResult(intent, REQ_CODE_PICK_IMAGE);
                 }
             }
         }
@@ -151,42 +151,22 @@ public class TakeImage extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (resultCode == RESULT_OK) {
-            if (requestCode == REQ_CODE_PICK_IMAGE) {
-                Uri selectedImage = data.getData();
-                if (selectedImage != null) {
-                    Cursor cursor = getContentResolver()
-                            .query(selectedImage,
-                                    new String[]{android.provider.MediaStore.Images.ImageColumns.DATA},
-                                    null, null, null);
-                    cursor.moveToFirst();
-                    path = cursor.getString(0);
-                    setImageCrop(path, 0);
-                    cursor.close();
-                    Intent intent = new Intent();
-                    // path = "file://"+path;
-                    intent.putExtra("filePath", path);
-                    setResult(RESULT_OK, intent);
-                    finish();
-                }
-            }
             if (requestCode == CAMERA_PIC_REQUEST) {
                 try {
-                    setImageCrop(path, 1);
+//                    setImageCrop(currentPhotoPath, 1);
+                    compressImage(currentPhotoPath);
                     Intent intent = new Intent();
-                    // path = "file://"+path;
-                    intent.putExtra("filePath", path);
+                    intent.putExtra("filePath", currentPhotoPath);
                     setResult(RESULT_OK, intent);
                     finish();
                 } catch (final Exception e) {
                     e.printStackTrace();
-                    path = "";
                     setResult(RESULT_CANCELED);
                     finish();
                 }
             }
 
         } else {
-            path = "";
             setResult(RESULT_CANCELED);
             finish();
         }
@@ -196,21 +176,18 @@ public class TakeImage extends Activity {
 
     private void setImageCrop(final String path, int i) {
         try {
-            final Options options = new Options();
-            options.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(path, options);
-            final int sample = Math.min(options.outWidth / 500,
-                    options.outHeight / 250);
-            options.inSampleSize = sample;
-            options.inJustDecodeBounds = false;
-            options.inTempStorage = new byte[16 * 1024];
+            final Options options = new BitmapFactory.Options();
+            options.inScaled = false;
+//            options.inSampleSize = Math.min(options.outWidth / 500, options.outHeight / 250);
+//            options.inJustDecodeBounds = false;
+//            options.inTempStorage = new byte[16 * 1024];
             Bitmap bm = BitmapFactory.decodeFile(path, options);
             int orientation = 0;
             try {
                 final ExifInterface exif = new ExifInterface(path);
-                final String exifOrientation = exif
-                        .getAttribute(ExifInterface.TAG_ORIENTATION);
-                orientation = Integer.valueOf(exifOrientation);
+                final String exifOrientation = exif.getAttribute(ExifInterface.TAG_ORIENTATION);
+                if (exifOrientation != null)
+                    orientation = Integer.parseInt(exifOrientation);
             } catch (final Exception e) {
                 e.printStackTrace();
             }
@@ -225,7 +202,7 @@ public class TakeImage extends Activity {
                 mat.postRotate(180);
             }
 
-            bm = Bitmap.createBitmap(bm, 0, 0, bm.getWidth(), bm.getHeight(),
+            bm = Bitmap.createBitmap(bm, 480, 620, bm.getWidth(), bm.getHeight(),
                     mat, true);
             savebitmap(bm, path);
             bm.recycle();
@@ -239,10 +216,9 @@ public class TakeImage extends Activity {
         try {
             final File f = new File(imagePath);
             if (f.isFile()) {
-                f.delete();
+                boolean d = f.delete();
             }
-            img.compress(Bitmap.CompressFormat.JPEG, 100, new FileOutputStream(
-                    new File(imagePath)));
+            img.compress(Bitmap.CompressFormat.PNG, 20, new FileOutputStream(new File(imagePath)));
             final File f1 = new File(imagePath);
         } catch (final Exception e) {
             e.printStackTrace();
@@ -346,4 +322,141 @@ public class TakeImage extends Activity {
             return true;
         }
     }
+    private static final float maxHeight = 1280.0f;
+    private static final float maxWidth = 1280.0f;
+
+    public String compressImage(String imagePath) {
+        Bitmap scaledBitmap = null;
+
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        Bitmap bmp = BitmapFactory.decodeFile(imagePath, options);
+
+        int actualHeight = options.outHeight;
+        int actualWidth = options.outWidth;
+
+        float imgRatio = (float) actualWidth / (float) actualHeight;
+        float maxRatio = maxWidth / maxHeight;
+
+        if (actualHeight > maxHeight || actualWidth > maxWidth) {
+            if (imgRatio < maxRatio) {
+                imgRatio = maxHeight / actualHeight;
+                actualWidth = (int) (imgRatio * actualWidth);
+                actualHeight = (int) maxHeight;
+            } else if (imgRatio > maxRatio) {
+                imgRatio = maxWidth / actualWidth;
+                actualHeight = (int) (imgRatio * actualHeight);
+                actualWidth = (int) maxWidth;
+            } else {
+                actualHeight = (int) maxHeight;
+                actualWidth = (int) maxWidth;
+
+            }
+        }
+
+        options.inSampleSize = calculateInSampleSize(options, actualWidth, actualHeight);
+        options.inJustDecodeBounds = false;
+        options.inDither = false;
+        options.inPurgeable = true;
+        options.inInputShareable = true;
+        options.inTempStorage = new byte[16 * 1024];
+
+        try {
+            bmp = BitmapFactory.decodeFile(imagePath, options);
+        } catch (OutOfMemoryError exception) {
+            exception.printStackTrace();
+
+        }
+        try {
+            scaledBitmap = Bitmap.createBitmap(actualWidth, actualHeight, Bitmap.Config.RGB_565);
+        } catch (OutOfMemoryError exception) {
+            exception.printStackTrace();
+        }
+
+        float ratioX = actualWidth / (float) options.outWidth;
+        float ratioY = actualHeight / (float) options.outHeight;
+        float middleX = actualWidth / 2.0f;
+        float middleY = actualHeight / 2.0f;
+
+        Matrix scaleMatrix = new Matrix();
+        scaleMatrix.setScale(ratioX, ratioY, middleX, middleY);
+
+        Canvas canvas = new Canvas(scaledBitmap);
+        canvas.setMatrix(scaleMatrix);
+        canvas.drawBitmap(bmp, middleX - bmp.getWidth() / 2, middleY - bmp.getHeight() / 2, new Paint(Paint.FILTER_BITMAP_FLAG));
+
+        if(bmp!=null)
+        {
+            bmp.recycle();
+        }
+
+        ExifInterface exif;
+        try {
+            exif = new ExifInterface(imagePath);
+            int orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, 0);
+            Matrix matrix = new Matrix();
+            if (orientation == 6) {
+                matrix.postRotate(90);
+            } else if (orientation == 3) {
+                matrix.postRotate(180);
+            } else if (orientation == 8) {
+                matrix.postRotate(270);
+            }
+            scaledBitmap = Bitmap.createBitmap(scaledBitmap, 0, 0, scaledBitmap.getWidth(), scaledBitmap.getHeight(), matrix, true);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        FileOutputStream out = null;
+        String filepath = currentPhotoPath;
+        try {
+            out = new FileOutputStream(filepath);
+
+            //write the compressed bitmap at the destination specified by filename.
+            scaledBitmap.compress(Bitmap.CompressFormat.JPEG, 80, out);
+
+        } catch (FileNotFoundException e) {
+            e.printStackTrace();
+        }
+
+        return filepath;
+    }
+
+    public static int calculateInSampleSize(BitmapFactory.Options options, int reqWidth, int reqHeight) {
+        final int height = options.outHeight;
+        final int width = options.outWidth;
+        int inSampleSize = 1;
+
+        if (height > reqHeight || width > reqWidth) {
+            final int heightRatio = Math.round((float) height / (float) reqHeight);
+            final int widthRatio = Math.round((float) width / (float) reqWidth);
+            inSampleSize = heightRatio < widthRatio ? heightRatio : widthRatio;
+        }
+        final float totalPixels = width * height;
+        final float totalReqPixelsCap = reqWidth * reqHeight * 2;
+
+        while (totalPixels / (inSampleSize * inSampleSize) > totalReqPixelsCap) {
+            inSampleSize++;
+        }
+
+        return inSampleSize;
+    }
+
+    public String getFilename() {
+        File mediaStorageDir = new File(Environment.getExternalStorageDirectory()
+                + "/Android/data/"
+                + getApplicationContext().getPackageName()
+                + "/Files/Compressed");
+
+        // Create the storage directory if it does not exist
+        if (! mediaStorageDir.exists()){
+            mediaStorageDir.mkdirs();
+        }
+
+        String mImageName="IMG_"+ String.valueOf(System.currentTimeMillis()) +".jpg";
+        String uriString = (mediaStorageDir.getAbsolutePath() + "/"+ mImageName);;
+        return uriString;
+
+    }
+
+
 }

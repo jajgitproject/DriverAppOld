@@ -1,18 +1,23 @@
 package com.ecodriverapp.fragments;
 
+import static android.view.View.GONE;
+
 import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.Dialog;
 import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.provider.MediaStore;
 import android.util.Base64;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -64,8 +69,6 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-import static android.view.View.GONE;
-
 
 /**
  * A simple {@link Fragment} subclass.
@@ -75,11 +78,16 @@ import static android.view.View.GONE;
  * Use the {@link Extras#newInstance} factory method to
  * create an instance of this fragment.
  */
+
 public class Extras extends Fragment implements View.OnClickListener {
     // TODO: Rename parameter arguments, choose names that match
     // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
     private static final String ARG_PARAM1 = "param1";
     private static final String ARG_PARAM2 = "param2";
+    private static final String CAMERA="camera";
+    private static final String GALLERY="gallery";
+    private static String picConst="";
+
 
     // TODO: Rename and change types of parameters
     private String reading;
@@ -159,10 +167,15 @@ public class Extras extends Fragment implements View.OnClickListener {
         slipList.setLayoutManager(new LinearLayoutManager(getActivity(), LinearLayoutManager.HORIZONTAL, false));
 
         rootView.findViewById(R.id.img_inter_state).setOnClickListener(this);
+        rootView.findViewById(R.id.img_inter_state_gl).setOnClickListener(this);
         rootView.findViewById(R.id.img_parking).setOnClickListener(this);
+        rootView.findViewById(R.id.img_parking_gl).setOnClickListener(this);
         rootView.findViewById(R.id.img_tag).setOnClickListener(this);
+        rootView.findViewById(R.id.img_tag_gl).setOnClickListener(this);
         rootView.findViewById(R.id.img_rfid).setOnClickListener(this);
+        rootView.findViewById(R.id.img_rfid_gl).setOnClickListener(this);
         rootView.findViewById(R.id.img_slip).setOnClickListener(this);
+        rootView.findViewById(R.id.img_slip_gl).setOnClickListener(this);
         ((TextView) rootView.findViewById(R.id.txt_guest_name)).setText(new DatabaseHandler(getActivity()).getDuty(booking_id).getGuest_name());
 
         edtInterState = (EditText) rootView.findViewById(R.id.edt_inter_state);
@@ -246,32 +259,61 @@ public class Extras extends Fragment implements View.OnClickListener {
                     Toast.makeText(getActivity(), "Please enter Inter State Tax amount", Toast.LENGTH_SHORT).show();
                 }
                 break;
+            case R.id.img_inter_state_gl:
+                if (!edtInterState.getText().toString().trim().isEmpty()) {
+                    openGallery(1);
+                } else {
+                    Toast.makeText(getActivity(), "Please enter Inter State Tax amount", Toast.LENGTH_SHORT).show();
+                }
+                break;
             case R.id.img_parking:
-
                 if (!edtParking.getText().toString().trim().isEmpty()) {
                     startCamera(2);
                 } else {
                     Toast.makeText(getActivity(), "Please enter Parking Tax amount", Toast.LENGTH_SHORT).show();
                 }
                 break;
+            case R.id.img_parking_gl:
+                if (!edtParking.getText().toString().trim().isEmpty()) {
+                    openGallery(2);
+                } else {
+                    Toast.makeText(getActivity(), "Please enter Parking Tax amount", Toast.LENGTH_SHORT).show();
+                }
+                break;
             case R.id.img_tag:
-
                 if (!edtTag.getText().toString().trim().isEmpty()) {
                     startCamera(3);
                 } else {
                     Toast.makeText(getActivity(), "Please enter the FAST TAG amount", Toast.LENGTH_SHORT).show();
                 }
                 break;
+            case R.id.img_tag_gl:
+                if (!edtTag.getText().toString().trim().isEmpty()) {
+                    openGallery(3);
+                } else {
+                    Toast.makeText(getActivity(), "Please enter the FAST TAG amount", Toast.LENGTH_SHORT).show();
+                }
+                break;
             case R.id.img_rfid:
-
                 if (!edt_rfid.getText().toString().trim().isEmpty()) {
                     startCamera(4);
                 } else {
                     Toast.makeText(getActivity(), "Please enter the RFID amount", Toast.LENGTH_SHORT).show();
                 }
                 break;
+            case R.id.img_rfid_gl:
+                if (!edt_rfid.getText().toString().trim().isEmpty()) {
+                    openGallery(4);
+                } else {
+                    Toast.makeText(getActivity(), "Please enter the RFID amount", Toast.LENGTH_SHORT).show();
+                }
+                break;
             case R.id.img_slip:
                 startCamera(5);
+                break;
+
+            case R.id.img_slip_gl:
+                openGallery(5);
                 break;
             default:
                 break;
@@ -285,29 +327,72 @@ public class Extras extends Fragment implements View.OnClickListener {
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
-        if (resultCode == Activity.RESULT_OK) {
+        if (resultCode == Activity.RESULT_OK && picConst.equals(CAMERA)) {
             if (data.getStringExtra("filePath") != null) {
                 File imgFile = new File(data.getStringExtra("filePath"));
                 if (imgFile.exists()) {
                     switch (requestCode) {
                         case 1:
-                            callServiceWithData("InterState", R.id.img_inter_state, data, imgFile, edtInterState.getText().toString());
+                            callServiceWithData("InterState", R.id.img_inter_state, data.getStringExtra("filePath"), imgFile, edtInterState.getText().toString());
                             edtInterState.setText("");
                             break;
                         case 2:
-                            callServiceWithData("Toll & Parking", R.id.img_parking, data, imgFile, edtParking.getText().toString());
+                            callServiceWithData("Toll & Parking", R.id.img_parking, data.getStringExtra("filePath"), imgFile, edtParking.getText().toString());
                             edtParking.setText("");
                             break;
                         case 3:
-                            callServiceWithData("Fast Tag", R.id.img_tag, data, imgFile, edtTag.getText().toString());
+                            callServiceWithData("Fast Tag", R.id.img_tag, data.getStringExtra("filePath"), imgFile, edtTag.getText().toString());
                             edtTag.setText("");
                             break;
                         case 4:
-                            callServiceWithData("RFID", R.id.img_rfid, data, imgFile, edt_rfid.getText().toString());
+                            callServiceWithData("RFID", R.id.img_rfid, data.getStringExtra("filePath"), imgFile, edt_rfid.getText().toString());
                             edt_rfid.setText("");
                             break;
                         case 5:
-                            callServiceWithData("DutySlip", R.id.img_slip, data, imgFile, "0");
+                            callServiceWithData("DutySlip", R.id.img_slip, data.getStringExtra("filePath"), imgFile, "0");
+                            break;
+                        default:
+                            break;
+                    }
+
+
+                }
+            }
+        }
+
+        if (resultCode == Activity.RESULT_OK && picConst.equals(GALLERY)) {
+
+            Uri selectedImage = data.getData();
+            String[] filePath = {MediaStore.Images.Media.DATA};
+            Cursor c = getActivity().getContentResolver().query(selectedImage, filePath, null, null, null);
+            c.moveToFirst();
+            int columnIndex = c.getColumnIndex(filePath[0]);
+            String picturePath = c.getString(columnIndex);
+            c.close();
+
+
+            if (picturePath != null) {
+                File imgFile = new File(picturePath);
+                if (imgFile.exists()) {
+                    switch (requestCode) {
+                        case 1:
+                            callServiceWithData("InterState", R.id.img_inter_state, picturePath, imgFile, edtInterState.getText().toString());
+                            edtInterState.setText("");
+                            break;
+                        case 2:
+                            callServiceWithData("Toll & Parking", R.id.img_parking, picturePath, imgFile, edtParking.getText().toString());
+                            edtParking.setText("");
+                            break;
+                        case 3:
+                            callServiceWithData("Fast Tag", R.id.img_tag, picturePath, imgFile, edtTag.getText().toString());
+                            edtTag.setText("");
+                            break;
+                        case 4:
+                            callServiceWithData("RFID", R.id.img_rfid, picturePath, imgFile, edt_rfid.getText().toString());
+                            edt_rfid.setText("");
+                            break;
+                        case 5:
+                            callServiceWithData("DutySlip", R.id.img_slip, picturePath, imgFile, "0");
                             break;
                         default:
                             break;
@@ -354,7 +439,7 @@ public class Extras extends Fragment implements View.OnClickListener {
         dialog.show();
     }
 
-    private void callServiceWithData(String type, int id, Intent data, File file, String amount) {
+    private void callServiceWithData(String type, int id, String path, File file, String amount) {
 
         UploadImage.getInstance().setImage(file);
         UploadImage.getInstance().setImage_id(id);
@@ -362,8 +447,8 @@ public class Extras extends Fragment implements View.OnClickListener {
         UploadImage.getInstance().setAmount(amount);
         UploadImage.getInstance().setFile_path(file.getPath());
         try {
-            callServiceUploadExtras(data.getStringExtra("filePath"), type, amount, false);
-            this.file_path = data.getStringExtra("filePath");
+            callServiceUploadExtras(path, type, amount, false);
+            this.file_path = path;
             this.file_type = type;
             this.file_amount = amount;
         } catch (Exception e) {
@@ -533,9 +618,16 @@ public class Extras extends Fragment implements View.OnClickListener {
      */
 
     private void startCamera(int request_code) {
+        picConst=CAMERA;
         Intent intent_cam = new Intent(getActivity(), TakeImage.class);
         intent_cam.putExtra("from", "camera");
         startActivityForResult(intent_cam, request_code);
+    }
+
+    private void openGallery(int request_code) {
+        picConst=GALLERY;
+        Intent pickPhoto = new Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+        startActivityForResult(pickPhoto, request_code);
     }
 
     private void recalls() {

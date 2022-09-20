@@ -155,6 +155,13 @@ public class SoapResponseResponse {
     @Element(name = "Booking_statusResult", required = false)
     private SoapResponseResult bookingStatusResult;
 
+    public SoapResponseResult getSkip_OTPResult() {
+        return Skip_OTPResult;
+    }
+
+    @Element(name = "Skip_OTPResult", required = false)
+    private SoapResponseResult Skip_OTPResult;
+
     public SoapResponseResult getPhoneStatusResult() {
         return phoneStatusResult;
     }
@@ -189,6 +196,8 @@ public class SoapResponseResponse {
 
     @Element(name = "AppRunningDetailsResult", required = false)
     private SoapResponseResult appRunningDetailsResult;
+    @Element(name = "SaveLatLonArrayResult", required = false)
+    private SoapResponseResult saveLatLonArrayResult;
 
     public SoapResponseResult getLocationOutStatusResult() {
         return locationOutStatusResult;
@@ -311,4 +320,7 @@ public class SoapResponseResponse {
         return data;
     }
 
+    public SoapResponseResult getSaveLatLonArrayResult() {
+        return saveLatLonArrayResult;
+    }
 }

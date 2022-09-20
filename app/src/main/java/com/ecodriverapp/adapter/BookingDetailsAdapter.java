@@ -18,10 +18,8 @@ import java.util.List;
  * Created by mobulous1 on 3/6/16.
  */
 public class BookingDetailsAdapter extends RecyclerView.Adapter<BookingDetailsAdapter.ViewHolder> {
-    private int fragment;
     private int selected_position = -1;
     private List<Duty> dutyList;
-    private LayoutInflater layoutInflater;
     private OnItemClickListener onItemClickListener;
     private View v;
     private boolean selectable;

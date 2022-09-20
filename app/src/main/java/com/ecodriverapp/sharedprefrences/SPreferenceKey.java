@@ -13,8 +13,8 @@ public class SPreferenceKey {
     public static final String PICKUP = "pick_up";
     public static final String DEVICETOKEN = "device_token";
     public static final String LAST_REMAINING = "last_remaining";
-    public static final String GARAGE_LAT = "driver_lat";
-    public static final String GARAGE_LNG = "driver_lng";
+    public static final String LAT = "driver_lat";
+    public static final String LNG = "driver_lng";
     public static final String PICKUP_LAT = "pickup_lat";
     public static final String PICKUP_LNG = "pickup_lng";
     public static final String ACCEPTED_POSITION = "accepted";
@@ -45,4 +45,9 @@ public class SPreferenceKey {
     public static final String INTERVAL = "interval";
     public static final String TRAVELLED = "travelled";
     public static final String GTRACK = "g_track";
+    public static final String PHOTO_UPLOADED = "photo_uploaded";
+    public static final String TRIP_STATUS = "trip_status";
+    public static final String END_TRIP_TIME= "end_trip_time";
+    public static final String SKIP= "skip";
+    public static final String TIMER = "timer";
 }

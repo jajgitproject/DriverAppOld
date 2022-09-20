@@ -2,8 +2,13 @@ package com.ecodriverapp.fragments;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.location.Address;
+import android.location.Geocoder;
 import android.location.Location;
 import android.os.Bundle;
+import android.os.Environment;
+import android.os.storage.StorageManager;
+import android.provider.MediaStore;
 import android.util.Base64;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -25,22 +30,28 @@ import com.ecodriverapp.callbacks.MyLocationListener;
 import com.ecodriverapp.databaseHandler.DatabaseHandler;
 import com.ecodriverapp.network.ClientConnection;
 import com.ecodriverapp.network.ClientService;
+import com.ecodriverapp.request.CustomerSignature;
 import com.ecodriverapp.request.EndTrip;
 import com.ecodriverapp.request.SoapBody;
 import com.ecodriverapp.request.SoapEnvelop;
-import com.ecodriverapp.request.SoapRequestData;
 import com.ecodriverapp.response.Duty;
 import com.ecodriverapp.response.SoapResponseEnvelope;
 import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
+import com.ecodriverapp.utils.ProgressHUD;
 import com.ecodriverapp.utils.SignatureView;
 import com.ecodriverapp.utils.UploadImage;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.maps.android.PolyUtil;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
@@ -117,7 +128,16 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
         final View root_view = inflater.inflate(R.layout.fragment_customer__sign, container, false);
         LinearLayout layout = (LinearLayout) root_view.findViewById(R.id.sign_layout);
         sign_view = LayoutInflater.from(getActivity()).inflate(R.layout.sign_layout, null);
-        layout.addView(sign_view);
+        View textView = LayoutInflater.from(getActivity()).inflate(R.layout.text_view, null);
+
+        if (SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.SKIP)) {
+            layout.addView(sign_view);
+        } else if (duty.noSignature()) {
+            layout.addView(textView);
+            root_view.findViewById(R.id.btn_clear).setVisibility(View.INVISIBLE);
+        } else {
+            layout.addView(sign_view);
+        }
         root_view.findViewById(R.id.btn_submit).setOnLongClickListener(this);
         root_view.findViewById(R.id.btn_clear).setOnLongClickListener(this);
         DatabaseHandler databaseHandler = new DatabaseHandler(getActivity());
@@ -162,6 +182,9 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
 
             e.printStackTrace();
         }
+
+        ((TextView) root_view.findViewById(R.id.txt_booking_id)).setText(duty.getBooking_number());
+
         return root_view;
     }
 
@@ -199,14 +222,27 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
     }
 
     private String signature() throws Exception {
-        Bitmap bMap = ((SignatureView) sign_view).getSignatureBitmap();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        bMap.compress(Bitmap.CompressFormat.JPEG, 20, baos);
-        //bMap is the bitmap object
-        byte[] b = baos.toByteArray();
-        int i = b.length;
-        Log.e("the output is", "" + i);
-        return Base64.encodeToString(b, Base64.DEFAULT);
+        if (SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.SKIP)) {
+            Bitmap bMap = ((SignatureView) sign_view).getSignatureBitmap();
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            bMap.compress(Bitmap.CompressFormat.JPEG, 20, baos);
+            //bMap is the bitmap object
+            byte[] b = baos.toByteArray();
+            int i = b.length;
+            Log.e("the output is", "" + i);
+            return Base64.encodeToString(b, Base64.DEFAULT);
+        } else if (duty.noSignature()) {
+            return "";
+        } else {
+            Bitmap bMap = ((SignatureView) sign_view).getSignatureBitmap();
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            bMap.compress(Bitmap.CompressFormat.JPEG, 20, baos);
+            //bMap is the bitmap object
+            byte[] b = baos.toByteArray();
+            int i = b.length;
+            Log.e("the output is", "" + i);
+            return Base64.encodeToString(b, Base64.DEFAULT);
+        }
 
     }
 
@@ -241,11 +277,19 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
                 ((SignatureView) sign_view).clearCanvas();
                 break;
             case R.id.btn_submit:
-//                if (((RatingBar) view.getRootView().findViewById(R.id.driver_rating)).getRating() == 0) {
-//                    Toast.makeText(getActivity(), "Please take Rating(s)", Toast.LENGTH_SHORT).show();
-//
-//                } else
-                if (!((SignatureView) sign_view).isSigned()) {
+                if (!SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.SKIP)) {
+                    try {
+                        route();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                } else if (duty.noSignature()) {
+                    try {
+                        route();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                } else if (!((SignatureView) sign_view).isSigned()) {
                     Toast.makeText(getActivity(), "Please take Customer Sing", Toast.LENGTH_SHORT).show();
                 } else {
                     try {
@@ -261,18 +305,19 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
         return false;
     }
 
-    public static String getDate(long milliSeconds) {
+    private String getTime() {
         // Create a DateFormatter object for displaying date in specified format.
         SimpleDateFormat formatter = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault());
 
         // Create a calendar object that will convert the date and time value in milliseconds to date.
         Calendar calendar = Calendar.getInstance();
+        long milliSeconds = SharedPreferenceWriter.getInstance(getActivity()).getLong(SPreferenceKey.END_TRIP_TIME);
         calendar.setTimeInMillis(milliSeconds);
         return formatter.format(calendar.getTime());
     }
 
 
-    private void serviceEndTripStatus(final int reading, String distance, String map_url) throws Exception {
+    private void serviceEndTripStatus(final int reading, String distance, String map_url, String count) throws Exception {
         double lat = myLocation.getLatitude();
         double lon = myLocation.getLongitude();
 
@@ -281,8 +326,8 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
         trip.setBookingNo(booking_id);
         trip.setMeterreading(String.valueOf(reading));
         trip.setFromgaragekm("0");
-        trip.setLat(String.valueOf(lat));
-        trip.setLon(String.valueOf(lon));
+        trip.setLat(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LAT));
+        trip.setLon(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LNG));
         trip.setGpsPickUPToEndKM(distance);
         trip.setAddress("XXX000MMM");
         trip.setGarageInTime("0");
@@ -290,11 +335,11 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
         trip.setMap(map_url);
         trip.setGarageLat(duty.getGarageLat());
         trip.setGarageLng(duty.getGarageLon());
-        trip.setActual_time(getDate(myLocation.getTime()));
+        trip.setActual_time(getTime());
         trip.setLog("");
         trip.setRunning_details("");
         boolean recorded = new DatabaseHandler(getActivity()).recordEndTrip(trip);
-
+        SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.TRIP_STATUS, "EndTrip");
         if (recorded) {
             SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.PATH_RECORDING, false);
             SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.TRACKING_STARTED, false);
@@ -304,16 +349,17 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
             SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.BOOKING_STATUS, "");
             SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.BOOKING_ID, "");
             new DatabaseHandler(getActivity()).deleteDuty(booking_id);
-            new DatabaseHandler(getActivity()).deleteRecordedPath(booking_id);
+//            new DatabaseHandler(getActivity()).deleteRecordedPath(booking_id);
             mListener.onTripComplete();
             mListener.onSignatureUpload();
             try {
-                transactFragment(Extras.newInstance(String.valueOf(reading), booking_id));
+                ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, false).show();
+                sendSignature();
             } catch (Exception e) {
                 e.printStackTrace();
             }
         } else {
-            Toast.makeText(getActivity(), "Somethong went wrong, Please try again", Toast.LENGTH_SHORT).show();
+            Toast.makeText(getActivity(), "Something went wrong, Please try again", Toast.LENGTH_SHORT).show();
         }
 
 
@@ -326,13 +372,38 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
     }
 
 
-    private void route() throws Exception {
+    private void route() {
+        Date date = new Date();
+        CharSequence format = android.text.format.DateFormat.format("yyyy-MM-dd_hh.mm.ss", date);
+        View rootView = getActivity().getWindow().getDecorView().findViewById(android.R.id.content);
+        View screenView = rootView.getRootView();
+        screenView.setDrawingCacheEnabled(true);
+        Bitmap bm = Bitmap.createBitmap(screenView.getDrawingCache());
+        screenView.setDrawingCacheEnabled(false);
+        final String dirPath = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath() + "/Eco";
+        File dir = new File(dirPath);
+        if (!dir.exists())
+            dir.mkdirs();
+        File file = new File(dirPath, booking_id + "_" + format + ".jpeg");
+        try {
+            FileOutputStream fOut = new FileOutputStream(file);
+            bm.compress(Bitmap.CompressFormat.JPEG, 100, fOut);
+            fOut.flush();
+            fOut.close();
+            Toast.makeText(getActivity(), "Screenshot taken", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(getActivity(), "Screenshot not taken", Toast.LENGTH_SHORT).show();
+        }
 
 
         if (myLocation == null) {
             Toast.makeText(getActivity(), "Please wait for GPS initialization & Retry", Toast.LENGTH_SHORT).show();
             return;
         }
+
+        String lat = SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LAT);
+        String lng = SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LNG);
 
         DatabaseHandler databaseHandler = new DatabaseHandler(getActivity());
 
@@ -351,21 +422,22 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
         List<LatLng> way_points = PolyUtil.simplify(mapPoints, 1);
 
         String polyline = PolyUtil.encode(way_points);
+        String count = String.valueOf(mapPoints.size());
 
         String marker_start = "color:green|label:S|" + mapPoints.get(0).latitude + "," + mapPoints.get(0).longitude;
-        String marker_dest = "color:red|label:E|" + myLocation.getLatitude() + "," + myLocation.getLongitude();
+        String marker_dest = "color:red|label:E|" + lat + "," + lng;
         String STATIC_MAP_API_URL = "https://maps.googleapis.com/maps/api/staticmap?size=640x340&maptype=roadmap&key=" + BuildConfig.MAP_KEY + "&path=weight:5|color:0x000000|geodesic:true|enc:" + polyline + "&markers=" + marker_start + "&markers=" + marker_dest;
 
 
         if (reading == null) {
             try {
-                serviceEndTripStatus(duty.getMeterReading() + Integer.parseInt(actual_Drive), actual_Drive, STATIC_MAP_API_URL);
+                serviceEndTripStatus(duty.getMeterReading() + Integer.parseInt(actual_Drive), actual_Drive, STATIC_MAP_API_URL, count);
             } catch (Exception e) {
                 e.printStackTrace();
             }
         } else {
             try {
-                serviceEndTripStatus(Integer.parseInt(reading), actual_Drive, STATIC_MAP_API_URL);
+                serviceEndTripStatus(Integer.parseInt(reading), actual_Drive, STATIC_MAP_API_URL, count);
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -374,6 +446,46 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
 
     }
 
+
+    private void sendSignature() throws Exception {
+        SoapEnvelop envelop = new SoapEnvelop();
+        SoapBody body = new SoapBody();
+        body.setCustomerSignature(new CustomerSignature()
+                .setBookingNumber(booking_id)
+                .setToken(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.TOKEN))
+                .setRating("3")
+                .setImage(signature())
+        );
+        envelop.setBody(body);
+        ClientService service = ClientConnection.getInstance().createService();
+        service.requestCustomerSign(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
+
+            @Override
+            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
+                if (response.isSuccessful() && response != null
+                        && response.body() != null
+                        && response.body().getBody() != null
+                        && response.body().getBody().getSignatureUploadData() != null
+                        && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData() != null
+                        && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData().getStatus() != null
+                        && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData().getStatus().equalsIgnoreCase("SUCCESS")) {
+                    ProgressHUD.cancelDialog();
+                    transactFragment(Extras.newInstance(String.valueOf(reading), booking_id));
+                } else {
+                    ProgressHUD.cancelDialog();
+                    Toast.makeText(getActivity(), "Please try again!", Toast.LENGTH_SHORT).show();
+                }
+
+            }
+
+            @Override
+            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
+                ProgressHUD.cancelDialog();
+                Toast.makeText(getActivity(), "Please try again!", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+    }
 
 
 }

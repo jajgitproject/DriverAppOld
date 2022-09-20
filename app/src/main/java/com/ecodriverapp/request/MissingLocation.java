@@ -97,6 +97,9 @@ public class MissingLocation {
     @Element(name = "accuracy", required = false)
     String accuracy;
 
+    @Element(name = "address", required = false)
+    private String address;
+
 
     public String getMillis() {
         return millis;
@@ -118,4 +121,12 @@ public class MissingLocation {
     Cursor cursor;
 
 
+    public String getAddress() {
+        return address;
+    }
+
+    public MissingLocation setAddress(String address) {
+        this.address = address;
+        return this;
+    }
 }

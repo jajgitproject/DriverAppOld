@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 
 import com.ecodriverapp.R;
 import com.ecodriverapp.adapter.BookingDetailsAdapter;
+import com.ecodriverapp.adapter.PendingDutyAdapter;
 import com.ecodriverapp.databaseHandler.DatabaseHandler;
 import com.ecodriverapp.response.Duty;
 import com.ecodriverapp.sharedprefrences.SPreferenceKey;

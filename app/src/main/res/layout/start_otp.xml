@@ -58,8 +58,17 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/dp_30"
-        android:layout_marginBottom="@dimen/dp_30"
+        android:layout_marginBottom="@dimen/dp_20"
         android:text="@string/submit" />
+
+    <Button
+        android:id="@+id/btn_skip_otp"
+        style="@style/button_"
+        android:background="@color/black_btn_color"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/dp_30"
+        android:text="@string/skip" />
 
 
 

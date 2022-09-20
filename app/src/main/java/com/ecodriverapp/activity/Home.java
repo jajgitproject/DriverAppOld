@@ -1,5 +1,8 @@
 package com.ecodriverapp.activity;
 
+import static com.ecodriverapp.gpsTracker.LocationUpdatesService.ACTION_BROADCAST;
+import static com.ecodriverapp.gpsTracker.LocationUpdatesService.EXTRA_LOCATION;
+
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -44,8 +47,12 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
+import androidx.recyclerview.widget.DefaultItemAnimator;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.ecodriverapp.R;
+import com.ecodriverapp.adapter.BookingDetailsAdapter;
 import com.ecodriverapp.callbacks.DrawerLocker;
 import com.ecodriverapp.callbacks.HomeTitleChangeListener;
 import com.ecodriverapp.callbacks.MyLocationListener;
@@ -56,6 +63,7 @@ import com.ecodriverapp.fab.FloatingActionMenu;
 import com.ecodriverapp.fragments.ClientLocation;
 import com.ecodriverapp.fragments.HomeMainFragment;
 import com.ecodriverapp.fragments.NoShow;
+import com.ecodriverapp.fragments.PendingFragment;
 import com.ecodriverapp.fragments.RemainingExtras;
 import com.ecodriverapp.fragments.Today;
 import com.ecodriverapp.fragments.TripOnGoing;
@@ -75,19 +83,18 @@ import com.ecodriverapp.utils.DutyStatusThread;
 import com.ecodriverapp.utils.Foreground;
 import com.ecodriverapp.utils.LocationUtils;
 import com.ecodriverapp.utils.ProgressHUD;
+import com.ecodriverapp.utils.SlideToActView;
 import com.ecodriverapp.utils.TripStatus;
 import com.ecodriverapp.utils.UploadImage;
 import com.ecodriverapp.utils.UploadLocationThread;
 import com.google.android.material.navigation.NavigationView;
 
+import java.util.List;
 import java.util.Objects;
 
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
-
-import static com.ecodriverapp.gpsTracker.LocationUpdatesService.ACTION_BROADCAST;
-import static com.ecodriverapp.gpsTracker.LocationUpdatesService.EXTRA_LOCATION;
 
 public class Home extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener, HomeTitleChangeListener, DrawerLocker, UploadResponseListener, Foreground.ForegroundListener, StatusResponseListener {
 
@@ -115,6 +122,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
     private String phone;
     private Menu call_menu;
     private DutyStatusThread statusThread;
+    private MenuItem item;
     private BroadcastReceiver message = new BroadcastReceiver() {
 
         @Override
@@ -124,8 +132,9 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
                 if (intent.getExtras() != null) {
 
                     NotificationBean bean = (NotificationBean) intent.getSerializableExtra("driver_data");
-                    if (bean.getItemId().equalsIgnoreCase("3")) {
-//                        dialogWindow(bean.getBookingID(), bean.getPushId());
+                    if (bean.getItemId().equalsIgnoreCase("1")) {
+                        dialogDutyAccept(bean);
+                    } else if (bean.getItemId().equalsIgnoreCase("3")) {
                         dialogDuty(bean);
                     } else {
                         dialogDuty(bean);
@@ -138,8 +147,9 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
                     public void run() {
                         if (intent.getExtras() != null) {
                             NotificationBean bean = (NotificationBean) intent.getSerializableExtra("driver_data");
-                            if (bean.getItemId().equalsIgnoreCase("3")) {
-//                                dialogWindow(bean.getBookingID(), bean.getPushId());
+                            if (bean.getItemId().equalsIgnoreCase("1")) {
+                                dialogDutyAccept(bean);
+                            } else if (bean.getItemId().equalsIgnoreCase("3")) {
                                 dialogDuty(bean);
                             } else {
                                 dialogDuty(bean);
@@ -188,6 +198,12 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         getSupportActionBar().setDisplayShowTitleEnabled(false);
         toggle.syncState();
         NavigationView navigationView = findViewById(R.id.nav_view);
+        TextView textView = navigationView.findViewById(R.id.txt_app_version);
+        try {
+            textView.setText(String.format("App version %s", this.getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_SERVICES).versionName));
+        } catch (PackageManager.NameNotFoundException e) {
+            e.printStackTrace();
+        }
         assert navigationView != null;
         navigationView.setNavigationItemSelectedListener(this);
         final String booking_Id = SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.BOOKING_ID);
@@ -235,7 +251,6 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         checkPermission();
 //        checkCallPermission();
         startUploadLocationThread();
-
 
 
         Foreground.get().addListener(this);
@@ -362,13 +377,11 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
                 if (!isFinishing()) {
                     if (getIntent().getSerializableExtra("driver_data") != null) {
                         NotificationBean bean = (NotificationBean) getIntent().getSerializableExtra("driver_data");
-
-
-                        if (bean.getItemId() != null && bean.getItemId().equalsIgnoreCase("3")) {
-//                            dialogWindow(bean.getBookingID(), bean.getPushId());
+                        if (bean.getItemId() != null && bean.getItemId().equalsIgnoreCase("1")) {
+                            dialogDutyAccept(bean);
+                        } else if (bean.getItemId() != null && bean.getItemId().equalsIgnoreCase("3")) {
                             dialogDuty(bean);
                         } else if (bean.getItemId() != null) {
-
                             dialogDuty(bean);
                         }
 
@@ -377,7 +390,9 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
                         if (db.getAssignment(String.valueOf(SharedPreferenceWriter.getInstance(Home.this).getInt(SPreferenceKey.PUSH_ID))) != null) {
                             NotificationBean b = db.getAssignment(String.valueOf(SharedPreferenceWriter.getInstance(Home.this).getInt(SPreferenceKey.PUSH_ID)));
 
-                            if (b.getItemId() != null && b.getItemId().equalsIgnoreCase("3")) {
+                            if (b.getItemId() != null && b.getItemId().equalsIgnoreCase("1")) {
+                                dialogDutyAccept(b);
+                            } else if (b.getItemId() != null && b.getItemId().equalsIgnoreCase("3")) {
 //                                dialogWindow(b.getBookingID(), b.getPushId());
                                 dialogDuty(b);
                             } else if (b.getItemId() != null) {
@@ -517,6 +532,8 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
             }
 
         }
+        MenuItem item = menu.findItem(R.id.trip);
+        item.setVisible(false);
 
         return true;
     }
@@ -529,7 +546,12 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         int id = item.getItemId();
 
         //noinspection SimplifiableIfStatement
-        if (id == R.id.navigation) {
+        if (id == R.id.trip) {
+            try {
+                serviceBooking();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
             return true;
         }
 
@@ -575,7 +597,6 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
             SharedPreferenceWriter.getInstance(this).writeStringValue(SPreferenceKey.LAST_REMAINING, "Extras");
             transactFragment(RemainingExtras.newInstance("Extras", ""));
 
-
         } else if (id == R.id.feedback) {
 
         } else if (id == R.id.camera_problem) {
@@ -600,6 +621,10 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
             } catch (Exception e) {
                 e.printStackTrace();
             }
+        } else if (id == R.id.pending) {
+            getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+            SharedPreferenceWriter.getInstance(this).writeStringValue(SPreferenceKey.LAST_REMAINING, "Pending Duties");
+            transactFragment(PendingFragment.newInstance("Pending Duties", ""));
         } else if (id == R.id.logout) {
 
 
@@ -612,7 +637,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
 
 
                     try {
-                        serviceLogout();
+                        serviceOnGoOffDuty();
                     } catch (Exception e) {
 
                         e.printStackTrace();
@@ -679,6 +704,8 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         this.bookingId = booking_id;
         try {
             SharedPreferenceWriter.getInstance(this).writeStringValue(SPreferenceKey.BOOKING_ID, booking_id);
+            SharedPreferenceWriter.getInstance(this).writeIntValue(SPreferenceKey.PHOTO_UPLOADED, 0);
+
 //            dialogWindow(booking_id, id);
 
             if (!new DatabaseHandler(Home.this).isDutyAccepted(booking_id)) {
@@ -695,6 +722,43 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+
+    private void serviceOnGoOffDuty() throws Exception {
+        if (!ClientConnection.getInstance().isNetworkAvailable(this)) {
+            Toast.makeText(this, "Please check your internet connection", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        SoapEnvelop envelop = new SoapEnvelop();
+        SoapBody body = new SoapBody();
+        SoapRequestData data = new SoapRequestData();
+        data.setToken(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.TOKEN));
+        data.setStatus("OFF DUTY");
+        body.setDriverStatusData(data);
+        envelop.setBody(body);
+
+        ClientService service = ClientConnection.getInstance().createService();
+        service.requestDriverStatus(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
+            @Override
+            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
+                if (response.isSuccessful() && response.body().getBody().getDriverStatusData().getDriverStatusResultData().getRequestkey().equalsIgnoreCase("Update_Driver_Status")) {
+                    SharedPreferenceWriter.getInstance(Home.this).writeStringValue(SPreferenceKey.DRIVERSTATUS, "OFF DUTY");
+                    try {
+                        serviceLogout();
+                    } catch (Exception e) {
+                        ProgressHUD.cancelDialog();
+                        e.printStackTrace();
+                    }
+                }
+                ProgressHUD.cancelDialog();
+            }
+
+            @Override
+            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
+                ProgressHUD.cancelDialog();
+            }
+        });
     }
 
     public void serviceLogout() throws Exception {
@@ -747,8 +811,6 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
 
             }
         });
-
-
     }
 
     @Override
@@ -784,6 +846,11 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         }
     }
 
+    @SuppressLint({"MissingPermission", "HardwareIds"})
+    private String getDeviceDetails() {
+        return Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
+    }
+
     private void serviceLocationOut(final String booking_id) throws Exception {
 
         if (!ClientConnection.getInstance().isNetworkAvailable(this)) {
@@ -802,6 +869,8 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         data.setLocation_out_lat(String.valueOf(myLocation.getLatitude()));
         data.setLocation_out_lon(String.valueOf(myLocation.getLongitude()));
         data.setAddress("");
+        data.setDevice_Id(getDeviceDetails());
+        data.setAppVersion(this.getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_SERVICES).versionName);
         data.setGpsKM("");
 
 
@@ -813,8 +882,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
                 if (response != null && response.isSuccessful() && response.body() != null && response.body().getBody() != null && response.body().getBody().getUpdateLocationOutStatusResponseData() != null && response.body().getBody().getUpdateLocationOutStatusResponseData().getUpdateLocationOutStatusResultData() != null && response.body().getBody().getUpdateLocationOutStatusResponseData().getUpdateLocationOutStatusResultData().getRequestkey() != null && response.body().getBody().getUpdateLocationOutStatusResponseData().getUpdateLocationOutStatusResultData().getRequestkey().equalsIgnoreCase("UpdateLocationOutStatus") && response.body().getBody().getUpdateLocationOutStatusResponseData().getUpdateLocationOutStatusResultData().getStatus().equalsIgnoreCase("SUCCESS")) {
-
-
+                    SharedPreferenceWriter.getInstance(Home.this).writeStringValue(SPreferenceKey.TRIP_STATUS, "LocationOut");
 
                     SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.LOCATION_OUT, true);
                     SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.TRACKING_STARTED, true);
@@ -822,6 +890,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
                     SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.PICK_UP_OUT, false);
                     SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.DROP_UP_IN, false);
                     SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.DROP_UP_OUT, false);
+                    SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.SKIP, false);
 
                     mService.requestLocationUpdates();
                     setDrawerEnabled(false);
@@ -933,6 +1002,99 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         LocalBroadcastManager.getInstance(this).unregisterReceiver(myReceiver);
         locationUtils.disconnect();
         super.onPause();
+    }
+
+
+    public void dialogDutyAccept(final NotificationBean bean) {
+
+        final Dialog dialog = new Dialog(this, R.style.MyDialogTheme);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.notification_dialog);
+        assert dialog.getWindow() != null;
+        dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.parseColor("#00000000")));
+        dialog.setCancelable(false);
+        final int i = SharedPreferenceWriter.getInstance(Home.this).getInt(SPreferenceKey.PUSH_ID);
+        ((TextView) dialog.findViewById(R.id.txt_booking_id)).setText(bean.getBookingID());
+        ((TextView) dialog.findViewById(R.id.txt_company_name)).setText(bean.getCorporateName());
+        ((TextView) dialog.findViewById(R.id.txt_location)).setText(bean.getPickupLocation());
+        ((TextView) dialog.findViewById(R.id.txt_time)).setText(bean.getTime());
+        ((TextView) dialog.findViewById(R.id.txt_service)).setText(bean.getTypeofService());
+        ((TextView) dialog.findViewById(R.id.txt_package)).setText("N/A");
+        ((TextView) dialog.findViewById(R.id.title)).setText(bean.getMessage());
+        ((SlideToActView) dialog.findViewById(R.id.notification_ok)).setOnSlideCompleteListener(new SlideToActView.OnSlideCompleteListener() {
+            @Override
+            public void onSlideComplete(@NonNull SlideToActView view) {
+                if (bean.getItemId().equalsIgnoreCase("1")) {
+
+                    if (i > 0) {
+                        new DatabaseHandler(Home.this).deleteRecord(String.valueOf(i));
+                    }
+                    try {
+                        tripStatus("Driver Accept Duty", bean, view, dialog);
+                    } catch (Exception e) {
+                        view.resetSlider();
+                        e.printStackTrace();
+                    }
+                    clearNotification(bean.getPushId());
+                }
+            }
+        });
+
+        ((SlideToActView) dialog.findViewById(R.id.notification_cancel)).setOnSlideCompleteListener(new SlideToActView.OnSlideCompleteListener() {
+            @Override
+            public void onSlideComplete(@NonNull SlideToActView view) {
+                if (i > 0) {
+                    new DatabaseHandler(Home.this).deleteRecord(String.valueOf(i));
+                }
+                dialog.dismiss();
+                clearNotification(bean.getPushId());
+            }
+        });
+
+        try {
+            dialog.show();
+        } catch (WindowManager.BadTokenException e) {
+            e.printStackTrace();
+        }
+    }
+
+
+    private void tripStatus(final String status, NotificationBean bean, SlideToActView view, Dialog dialog) throws Exception {
+        SharedPreferenceWriter writer = SharedPreferenceWriter.getInstance(Home.this);
+        new TripStatus(this, writer.getString(SPreferenceKey.TOKEN), bean.getBookingID(), status, "", new TripStatus.OnResponseListener() {
+            @Override
+            public void onError(Call<SoapResponseEnvelope> call, Throwable t) {
+                Toast.makeText(Home.this, "Please check your GPS setting", Toast.LENGTH_SHORT).show();
+                ProgressHUD.cancelDialog();
+                view.resetSlider();
+            }
+
+            @Override
+            public void onSuccess(SoapResponseResult result) {
+
+                if (result.getStatus().equalsIgnoreCase("SUCCESS") && result.getRequestkey().equalsIgnoreCase("UpdateTripStatus")) {
+
+                    if (result.getTripstatus().equalsIgnoreCase("Driver Accept Duty")) {
+                        SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.DUTYACCEPTED, true);
+                    }
+
+                } else {
+                    Toast.makeText(Home.this, result.getMessage(), Toast.LENGTH_SHORT).show();
+                }
+
+                dialog.dismiss();
+                ProgressHUD.cancelDialog();
+
+            }
+
+            @Override
+            public void onFailure(SoapResponseResult result) {
+
+                ProgressHUD.cancelDialog();
+                view.resetSlider();
+            }
+        });
+
     }
 
     public void dialogDuty(final NotificationBean bean) {
@@ -1079,9 +1241,9 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
     }
 
     private void clearNotification(int id) {
-        NotificationManager manager = (NotificationManager) getApplicationContext()
-                .getSystemService(Context.NOTIFICATION_SERVICE);
-        manager.cancel(id);
+        NotificationManager manager = (NotificationManager) getApplicationContext().getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager != null)
+            manager.cancel(id);
     }
 
     private void showNoInternetDialog() {
@@ -1400,5 +1562,83 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
 
     // Tracks the bound state of the service.
     private boolean mBound = false;
+
+
+    public void serviceBooking() throws Exception {
+        ProgressHUD.showDialog(Home.this, getString(R.string.please_wait), true, true).show();
+        if(!ClientConnection.getInstance().isNetworkAvailable(this)){
+            Toast.makeText(this, "Please check your internet connection", Toast.LENGTH_SHORT).show();
+            ProgressHUD.cancelDialog();
+            return;
+        }
+        SoapEnvelop envelope = new SoapEnvelop();
+
+        SoapBody body = new SoapBody();
+
+        final SoapRequestData data = new SoapRequestData();
+
+        data.setToken(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.TOKEN));
+        data.setStatus("Accepted");
+
+        body.setBookingRequestData(data);
+
+        envelope.setBody(body);
+        ClientService service = ClientConnection.getInstance().createService();
+
+
+        Call<SoapResponseEnvelope> call = service.requestBooking(envelope);
+
+        call.enqueue(new retrofit2.Callback<SoapResponseEnvelope>() {
+            @Override
+            public void onResponse(Call<SoapResponseEnvelope> call, final Response<SoapResponseEnvelope> response) {
+                if (response.isSuccessful() && response.body().getBody().getBookingResponse().getBookingResultData() != null
+                        && response.body().getBody().getBookingResponse().getBookingResultData().getStatus() != null && response.body().getBody().getBookingResponse().getBookingResultData().getRequestkey() != null && response.body().getBody().getBookingResponse().getBookingResultData().getStatus().equalsIgnoreCase("SUCCESS") && response.body().getBody().getBookingResponse().getBookingResultData().getRequestkey().equalsIgnoreCase("Booking_info")) {
+                    if (response.body().getBody().getBookingResponse().getBookingResultData().getCurrentDuties() != null) {
+                        dialogAcceptedTrips(response.body().getBody().getBookingResponse().getBookingResultData().getCurrentDuties());
+                    }
+
+                }
+                ProgressHUD.cancelDialog();
+            }
+
+            @Override
+            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
+                ProgressHUD.cancelDialog();
+                try {
+                    Toast.makeText(Home.this, "Something went wrong, Please try again", Toast.LENGTH_SHORT).show();
+                } catch (NullPointerException e) {
+                    e.printStackTrace();
+                }
+            }
+        });
+
+
+    }
+
+
+    public void dialogAcceptedTrips(List<Duty> dutyList) {
+
+        final Dialog dialog = new Dialog(this, R.style.MyDialogTheme);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_trips);
+        assert dialog.getWindow() != null;
+        dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.parseColor("#00000000")));
+        dialog.setCancelable(false);
+        RecyclerView duty_list_view = (RecyclerView) dialog.findViewById(R.id.dialog_duty_list);
+        writer = SharedPreferenceWriter.getInstance(this);
+
+        BookingDetailsAdapter mAdapter = new BookingDetailsAdapter(dutyList);
+        RecyclerView.LayoutManager mLayoutManager = new LinearLayoutManager(this);
+        duty_list_view.setLayoutManager(mLayoutManager);
+        duty_list_view.setItemAnimator(new DefaultItemAnimator());
+        duty_list_view.setAdapter(mAdapter);
+        dialog.findViewById(R.id.dialog_btn_back).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+        dialog.show();
+    }
 
 }

@@ -27,6 +27,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
+import android.graphics.Color;
+import android.location.Address;
+import android.location.Geocoder;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -49,7 +52,9 @@ import com.ecodriverapp.activity.Home;
 import com.ecodriverapp.databaseHandler.DatabaseHandler;
 import com.ecodriverapp.network.ClientConnection;
 import com.ecodriverapp.network.ClientService;
+import com.ecodriverapp.request.CustomerSignature;
 import com.ecodriverapp.request.EndTrip;
+import com.ecodriverapp.request.LatLon;
 import com.ecodriverapp.request.MissingLocation;
 import com.ecodriverapp.request.SoapBody;
 import com.ecodriverapp.request.SoapEnvelop;
@@ -58,7 +63,6 @@ import com.ecodriverapp.response.Duty;
 import com.ecodriverapp.response.SoapResponseEnvelope;
 import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
-import com.ecodriverapp.utils.LocationUtils;
 import com.ecodriverapp.utils.ServiceDriverBehaviour;
 import com.ecodriverapp.utils.ServiceGeoFence;
 import com.google.android.gms.location.FusedLocationProviderClient;
@@ -66,6 +70,7 @@ import com.google.android.gms.location.LocationCallback;
 import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
 
@@ -73,6 +78,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -82,6 +88,7 @@ import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -151,7 +158,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
     private NotificationManager mNotificationManager;
 
     /**
-     * Contains parameters used by {@link com.google.android.gms.location.FusedLocationProviderApi}.
+     * Contains parameters used by {@link com.google.android.gms.location.FusedLocationProviderClient}.
      */
     private LocationRequest mLocationRequest;
 
@@ -195,11 +202,27 @@ public class LocationUpdatesService extends Service implements LocationListener 
                     e.printStackTrace();
                 }
 
-                if (!location.isFromMockProvider() && location.getAccuracy() < 60) {
+                if (location != null && !location.isFromMockProvider() && location.getAccuracy() < 60) {
                     onNewLocation(locationResult.getLastLocation());
-                } else {
+                } else if (location != null) {
                     Log.e("Location not good", "" + location.getAccuracy());
                 }
+                int value = SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getInt(SPreferenceKey.TIMER);
+                if (value == 0) {
+                    value = 1;
+                } else {
+                    value = value + 1;
+                }
+
+                if (value >= 60 && SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getBoolean(SPreferenceKey.PATH_RECORDING)) {
+                     new DatabaseHandler(LocationUpdatesService.this).insertLatLon(location,
+                            SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getString(SPreferenceKey.BOOKING_ID));
+                    SharedPreferenceWriter.getInstance(LocationUpdatesService.this).writeIntValue(SPreferenceKey.TIMER, 0);
+                } else {
+                    Log.e("Timer:", "Count:" + value);
+                    SharedPreferenceWriter.getInstance(LocationUpdatesService.this).writeIntValue(SPreferenceKey.TIMER, value);
+                }
+
                 super.onLocationResult(locationResult);
 //                filterAndAddLocation(locationResult.getLastLocation());
             }
@@ -234,7 +257,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         Log.i(TAG, "Service started");
-        if(intent!=null && intent.getBooleanExtra(EXTRA_STARTED_FROM_NOTIFICATION, false)){
+        if (intent != null && intent.getBooleanExtra(EXTRA_STARTED_FROM_NOTIFICATION, false)) {
             boolean startedFromNotification = intent.getBooleanExtra(EXTRA_STARTED_FROM_NOTIFICATION, false);
 
             // We got here because the user decided to remove location updates from the notification.
@@ -376,18 +399,18 @@ public class LocationUpdatesService extends Service implements LocationListener 
     private Notification getNotification() {
         Intent intent = new Intent(this, LocationUpdatesService.class);
 
-        CharSequence text = Utils.getLocationText(mLocation);
+        CharSequence text = Utils.getString(this,R.string.background);
 
         // Extra to help us figure out if we arrived in onStartCommand via the notification or not.
         intent.putExtra(EXTRA_STARTED_FROM_NOTIFICATION, true);
 
         // The PendingIntent that leads to a call to onStartCommand() in this service.
         PendingIntent servicePendingIntent = PendingIntent.getService(this, 0, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT);
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         // The PendingIntent to launch activity.
         PendingIntent activityPendingIntent = PendingIntent.getActivity(this, 0,
-                new Intent(this, Home.class), PendingIntent.FLAG_UPDATE_CURRENT);
+                new Intent(this, Home.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this)
                 .setContentIntent(activityPendingIntent)
@@ -395,7 +418,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
                 .setContentTitle(Utils.getLocationTitle(this))
                 .setOngoing(true)
                 .setPriority(Notification.PRIORITY_HIGH)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.push_car).setColor(Color.RED)
                 .setTicker(text)
                 .setWhen(System.currentTimeMillis());
 
@@ -433,17 +456,26 @@ public class LocationUpdatesService extends Service implements LocationListener 
 
         mLocation = location;
 
+        if (SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.TRACKING_STARTED)) {
+            try {
+                uploadLocationService(location);
+                Log.e(TAG, "Inserted location" + location.getLatitude() + "," + location.getLongitude());
 
-        try {
-
-            uploadLocationService(location);
-            Log.e(TAG, "Inserted location" + location.getLatitude() + "," + location.getLongitude());
-
-        } catch (Exception e) {
-            onFailed(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.BOOKING_ID), location);
-            Log.e(TAG, "Insertion location failed" + location.getLatitude() + "," + location.getLongitude());
-            e.printStackTrace();
+            } catch (Exception e) {
+                onFailed(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.BOOKING_ID), location);
+                Log.e(TAG, "Insertion location failed" + location.getLatitude() + "," + location.getLongitude());
+                e.printStackTrace();
+            }
+        } else if (!SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getBoolean(SPreferenceKey.SENDING) && ClientConnection.getInstance().isNetworkAvailable(this)) {
+            SharedPreferenceWriter.getInstance(LocationUpdatesService.this).writeBooleanValue(SPreferenceKey.SENDING, true);
+            try {
+                sendMissingData();
+            } catch (Exception e) {
+                SharedPreferenceWriter.getInstance(LocationUpdatesService.this).writeBooleanValue(SPreferenceKey.SENDING, false);
+                e.printStackTrace();
+            }
         }
+
         geoCage(location);
 
         // Update notification content if running as a foreground service.
@@ -623,7 +655,8 @@ public class LocationUpdatesService extends Service implements LocationListener 
 
     private synchronized void sendMissingData() throws Exception {
 
-        ArrayList<MissingLocation> locations = new DatabaseHandler(this).getFailedData(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.BOOKING_ID), this);
+
+        ArrayList<MissingLocation> locations = new DatabaseHandler(this).getFailedData(this);
 
         if (locations.size() > 0) {
             SoapRequestData data = new SoapRequestData();
@@ -718,27 +751,27 @@ public class LocationUpdatesService extends Service implements LocationListener 
             }
             new DatabaseHandler(this).tempRecordPath(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.BOOKING_ID), location.getLatitude(), location.getLongitude(), "0");
 
-            if (LocationUtils.isAddressable(location, this) && !SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.GTRACK)) {
-                try {
-                    assert LocationUtils.getContext() != null;
-                    String address = LocationUtils.getContext().getCurrentAddress();
-
-                    if (!address.equals("0") && matchCase(address)) {
-                        data.setAddress(address);
-                        Log.e("Address Send", "true");
-                    } else {
-                        data.setAddress("");
-                    }
-                } catch (Exception ignored) {
-                    Log.e("Address Send", "false");
-                }
-
-            } else {
-                data.setAddress("");
-            }
+//            if (LocationUtils.isAddressable(location, this) && !SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.GTRACK)) {
+//                try {
+//                    assert LocationUtils.getContext() != null;
+//                    String address = LocationUtils.getContext().getCurrentAddress();
+//
+//                    if (!address.equals("0") && matchCase(address)) {
+//                        data.setAddress(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.TRIP_STATUS));
+//                        Log.e("Address Send", "true");
+//                    } else {
+//                        data.setAddress(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.TRIP_STATUS));
+//                    }
+//                } catch (Exception ignored) {
+//                    Log.e("Address Send", "false");
+//                }
+//
+//            } else {
+            data.setAddress(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.TRIP_STATUS));
+//            }
             Log.e("Location time", date.toString());
         } else {
-            data.setAddress("");
+            data.setAddress(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.TRIP_STATUS));
         }
 
 
@@ -821,17 +854,56 @@ public class LocationUpdatesService extends Service implements LocationListener 
                 try {
                     serviceEndTripStatus(trip);
                 } catch (Exception e) {
+                    endTripSending = true;
                     e.printStackTrace();
                 }
             } else {
-                getDistance(trip);
+                try {
+                    getAddresses(trip);
+                } catch (IOException e) {
+                    endTripSending = true;
+                    e.printStackTrace();
+                }
             }
         } else {
             endTripSending = false;
         }
     }
 
-    private void getDistance(EndTrip trip) {
+    private void getAddresses(EndTrip trip) throws IOException {
+        Geocoder geocoder = new Geocoder(this);
+        StringBuilder running_details = new StringBuilder();
+        List<LatLng> mapPoints = new DatabaseHandler(this).getRecodedLine(trip.getBookingNo());
+        int size = mapPoints.size();
+        String count = String.valueOf(size);
+
+        if (size > 9) {
+
+            for (int i = 1; i <= 4; i++) {
+                int value = 5 / i;
+                int index = Math.round(size / value);
+                if (index == size) {
+                    index = index - 1;
+                }
+
+                LatLng latLng = mapPoints.get(index);
+                List<Address> addresses = geocoder.getFromLocation(latLng.latitude, latLng.longitude, 1);
+                String address = addresses.get(0).getAddressLine(0).replaceAll(",", "");
+                if (i == 1) {
+                    running_details = new StringBuilder(address);
+                } else {
+                    running_details.append(",\n").append(address);
+                }
+
+            }
+            getDistance(trip, running_details.toString(), count);
+        } else {
+            getDistance(trip, "", count);
+        }
+
+    }
+
+    private void getDistance(EndTrip trip, String running_details, String data_count) {
 
 
         Thread thread = new Thread(new Runnable() {
@@ -867,13 +939,13 @@ public class LocationUpdatesService extends Service implements LocationListener 
                     if (distance.getInt("value") > 1000) {
                         total_distance = String.valueOf(distance.getInt("value") / 1000);
                     }
-
                     address = array_origins.getString(0);
                     total_duration = String.valueOf(duration.getInt("value") / 60);
                     trip.setFromgaragekm(total_distance);
                     trip.setGarageInTime(total_duration);
                     trip.setAddress(address);
-                    trip.setRunning_details(SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getString(SPreferenceKey.ADDRESS));
+                    trip.setRunning_details(running_details);
+                    trip.setCount(data_count);
                     DatabaseHandler databaseHandler = new DatabaseHandler(LocationUpdatesService.this);
                     databaseHandler.deleteEndTrip(trip.getBookingNo());
                     databaseHandler.recordEndTrip(trip);
@@ -925,10 +997,13 @@ public class LocationUpdatesService extends Service implements LocationListener 
                         && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus().equalsIgnoreCase("SUCCESS")) {
 
                     new DatabaseHandler(LocationUpdatesService.this).deleteEndTrip(trip.getBookingNo());
+                    new DatabaseHandler(LocationUpdatesService.this).deleteRecordedPath(trip.getBookingNo());
 
                     endTripSending = false;
                     EndTrip trip1 = new DatabaseHandler(LocationUpdatesService.this).getEndTrip();
                     try {
+//                        sendSignature(trip);
+                        sendLatLon(trip.getBookingNo());
                         callGTrackService(trip.getBookingNo());
                     } catch (Exception e) {
                         e.printStackTrace();
@@ -949,6 +1024,105 @@ public class LocationUpdatesService extends Service implements LocationListener 
             }
         });
 
+    }
+
+
+    private void sendSignature(EndTrip trip) throws Exception {
+        SoapEnvelop envelop = new SoapEnvelop();
+        SoapBody body = new SoapBody();
+        body.setCustomerSignature(new CustomerSignature()
+                .setBookingNumber(trip.getBookingNo())
+                .setToken(trip.getToken())
+                .setRating("3")
+                .setImage(trip.getImage())
+        );
+        envelop.setBody(body);
+        ClientService service = ClientConnection.getInstance().createService();
+        service.requestCustomerSign(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
+
+            @Override
+            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
+                if (response.isSuccessful() && response != null
+                        && response.body() != null
+                        && response.body().getBody() != null
+                        && response.body().getBody().getSignatureUploadData() != null
+                        && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData() != null
+                        && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData().getStatus() != null
+                        && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData().getStatus().equalsIgnoreCase("SUCCESS")) {
+
+                } else {
+                    try {
+//                        sendSignature(trip);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+
+            }
+
+            @Override
+            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
+                try {
+//                    sendSignature(trip);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+
+        });
+
+    }
+
+    private int k = 0;
+
+    private void sendLatLon(String bookingId) throws Exception {
+        Log.e(TAG, "End trip service called");
+        String token = SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getString(SPreferenceKey.TOKEN);
+        LatLon latLon = new DatabaseHandler(this).getLatLon(bookingId, token);
+        SoapEnvelop envelop = new SoapEnvelop();
+        SoapBody body = new SoapBody();
+        body.setLatLonArray(latLon);
+        envelop.setBody(body);
+        ClientService service = ClientConnection.getInstance().createService();
+        service.latLon(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
+            @Override
+            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
+                if (response.isSuccessful() && response != null
+                        && response.body() != null
+                        && response.body().getBody() != null
+                        && response.body().getBody().getSaveLatLonArrayResponse() != null
+                        && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult() != null
+                        && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult().getStatus() != null
+                        && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult().getStatus().equalsIgnoreCase("SUCCESS")) {
+                    new DatabaseHandler(LocationUpdatesService.this).deleteLatLon(bookingId);
+                } else if (k <= 10) {
+                    k++;
+                    try {
+                        sendLatLon(bookingId);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                } else {
+                    k = 0;
+                    new DatabaseHandler(LocationUpdatesService.this).deleteLatLon(bookingId);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
+                if (k <= 10) {
+                    k++;
+                    try {
+                        sendLatLon(bookingId);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                } else {
+                    k = 0;
+                    new DatabaseHandler(LocationUpdatesService.this).deleteLatLon(bookingId);
+                }
+            }
+        });
     }
 
     private void callGTrackService(String booking_no) throws Exception {
@@ -977,6 +1151,4 @@ public class LocationUpdatesService extends Service implements LocationListener 
             }
         });
     }
-
-
 }

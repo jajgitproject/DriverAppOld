@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="self_declaration">SELF-DECLARATION FORM</string>
+    <string name="my_body_temperature">"My body temperature °F"</string>
+</resources>

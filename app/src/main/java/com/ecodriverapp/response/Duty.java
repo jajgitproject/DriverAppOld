@@ -52,6 +52,14 @@ public class Duty implements Serializable {
     @Element(name = "endOtp", required = false)
     private String endOtp;
 
+    public Duty setSignature(String signature) {
+        this.signature = signature;
+        return this;
+    }
+
+    @Element(name = "signature", required = false)
+    private String signature;
+
     public String getApp_Based() {
         return app_Based;
     }
@@ -215,6 +223,9 @@ public class Duty implements Serializable {
     private String booker_name;
     @Element(name = "Guest_mobile", required = false)
     private String Guest_mobile;
+
+    @Element(name = "ds_no", required = false)
+    private String ds_no;
 
     public int isCallButton() {
         if (callButton!=null && callButton.equalsIgnoreCase("Yes")){
@@ -442,5 +453,16 @@ public class Duty implements Serializable {
 
     public void setPickup_place(String pickup_place) {
         Pickup_place = pickup_place;
+    }
+
+    public boolean noSignature() {
+        return signature.equals("No");
+    }
+    public String  signature() {
+        return signature;
+    }
+
+    public String getDsNo() {
+        return ds_no;
     }
 }

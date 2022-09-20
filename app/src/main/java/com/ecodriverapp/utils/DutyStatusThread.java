@@ -6,7 +6,6 @@ import android.os.HandlerThread;
 import android.os.Message;
 
 import com.ecodriverapp.callbacks.StatusResponseListener;
-import com.ecodriverapp.databaseHandler.DatabaseHandler;
 import com.ecodriverapp.network.ClientConnection;
 import com.ecodriverapp.network.ClientService;
 import com.ecodriverapp.request.SoapBody;
@@ -17,7 +16,6 @@ import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
 
 import java.lang.ref.WeakReference;
-import java.util.ArrayList;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -82,7 +80,7 @@ public class DutyStatusThread extends HandlerThread {
         if (bookingNumber == null || bookingNumber.equalsIgnoreCase("") || listener == null) {
             return;
         }
-       callServiceDutyStatus(bookingNumber);
+        callServiceDutyStatus(bookingNumber);
 
 
     }
@@ -91,7 +89,7 @@ public class DutyStatusThread extends HandlerThread {
     private void callServiceDutyStatus(String booking_no) throws Exception {
         SoapEnvelop envelop = new SoapEnvelop();
         SoapBody body = new SoapBody();
-        SoapRequestData data  = new SoapRequestData();
+        SoapRequestData data = new SoapRequestData();
         data.setToken(SharedPreferenceWriter.getInstance(context).getString(SPreferenceKey.TOKEN));
         data.setBooking_no(booking_no);
         body.setBookingStatus(data);
@@ -101,8 +99,9 @@ public class DutyStatusThread extends HandlerThread {
         call.enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
-                if(response.isSuccessful() && response.body().getBody().getBookingStatusResponse()!=null
-                        && response.body().getBody().getBookingStatusResponse().getBookingStatusResult()!=null
+                if (response.isSuccessful() && response.body() != null && response.body().getBody().getBookingStatusResponse() != null
+                        && response.body().getBody().getBookingStatusResponse().getBookingStatusResult() != null
+                        && response.body().getBody().getBookingStatusResponse().getBookingStatusResult().getStatus() != null
                         && response.body().getBody().getBookingStatusResponse().getBookingStatusResult().getStatus().equalsIgnoreCase("SUCCESS")) {
 
                     responseHandler.post(new Runnable() {

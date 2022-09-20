@@ -45,7 +45,10 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Locale;
 import java.util.Objects;
 
 import retrofit2.Call;
@@ -277,7 +280,15 @@ public class StartTrip extends Fragment implements View.OnClickListener, MyLocat
 
     }
 
+    public static String getDate(long milliSeconds) {
+        // Create a DateFormatter object for displaying date in specified format.
+        SimpleDateFormat formatter = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault());
 
+        // Create a calendar object that will convert the date and time value in milliseconds to date.
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(milliSeconds);
+        return formatter.format(calendar.getTime());
+    }
     private void serviceStartTrip(View view, final String meter_reading, String address, String distance) throws Exception {
         if (!ClientConnection.getInstance().isNetworkAvailable(getActivity())) {
             Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
@@ -310,6 +321,7 @@ public class StartTrip extends Fragment implements View.OnClickListener, MyLocat
         data.setMeterreading(((EditText) view.getRootView().findViewById(R.id.edt_meter_reading)).getText().toString());
         data.setAddress(address);
         data.setLoctoreachedKM(calculateDistanceFromReach());
+        data.setActual_time(getDate(myLocation.getTime()));
 
 
         SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.PICKUP_LAT, String.valueOf(myLocation.getLatitude()));
@@ -332,6 +344,7 @@ public class StartTrip extends Fragment implements View.OnClickListener, MyLocat
                             new DatabaseHandler(getActivity()).updateDistanceReading(d, booking_id);
                             Log.e(" Garage Distance", distance);
                         }
+                        SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.TRIP_STATUS, "StartTrip");
                         SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.ADDRESS, address);
                         SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.PATH_RECORDING, true);
                         if (new DatabaseHandler(getActivity()).getGtrack(booking_id)) {
@@ -352,12 +365,14 @@ public class StartTrip extends Fragment implements View.OnClickListener, MyLocat
                         transactFragment(TripOnGoing.newInstance(reading, booking_id));
                         new DatabaseHandler(getActivity()).deleteRecordedReach(booking_id);
 
-
+                        ProgressHUD.cancelDialog();
                     } else {
+                        ProgressHUD.cancelDialog();
                         Toast.makeText(getActivity(), response.body().getBody().getStartTripData().getStartTripResultData().getMessage(), Toast.LENGTH_SHORT).show();
                     }
 
                 } else {
+                    ProgressHUD.cancelDialog();
                     Toast.makeText(getActivity(), "Something went wrong, Please try again", Toast.LENGTH_SHORT).show();
                 }
                 ProgressHUD.cancelDialog();
@@ -452,6 +467,7 @@ public class StartTrip extends Fragment implements View.OnClickListener, MyLocat
         dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.parseColor("#00000000")));
         dialog.setCancelable(false);
         ((TextView) dialog.findViewById(R.id.otp_title)).setText(R.string.start_otp);
+         dialog.findViewById(R.id.btn_skip_otp).setVisibility(View.GONE);
         final EditText otp = dialog.findViewById(R.id.edt_otp);
         dialog.findViewById(R.id.btn_submit).setOnClickListener(new View.OnClickListener() {
             @Override

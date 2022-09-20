@@ -14,6 +14,7 @@ import android.util.Log;
 
 import com.ecodriverapp.models.NotificationBean;
 import com.ecodriverapp.request.EndTrip;
+import com.ecodriverapp.request.LatLon;
 import com.ecodriverapp.request.MissingLocation;
 import com.ecodriverapp.request.SoapRequestData;
 import com.ecodriverapp.response.Duty;
@@ -44,13 +45,14 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
     public static final String TABLE_FAILED = "table_failed";
     public static final String TABLE_GTRACK = "table_gtrack";
     public static final String TABLE_END_TRIP = "table_end_trip";
+    public static final String TABLE_LAT_LON = "table_lat_lon";
 
 //    public static final String TABLE_COURSE_HEADER = "table_course_header";
 //    public static final String TABLE_SUBCOURSE_HEADERLINK = "table_subcourse_link";
     /**
      * DATABASE VERSION
      */
-    private static final int DATABASE_VERSION = 13;
+    private static final int DATABASE_VERSION = 14;
     /**
      * DATABASE NAME
      */
@@ -118,6 +120,7 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
     private static final String KEY_ACTION_TIME = "action_time";
     private static final String KEY_LOG = "log";
     private static final String KEY_RUNNING_DETAILS = "running_details";
+    private static final String KEY_SIGNATURE = "signature";
 
 
 //    Create Table Operation For Block User
@@ -154,7 +157,8 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
             + KEY_BASE + " TEXT,"
             + KEY_S_OTP + " TEXT,"
             + KEY_E_OTP + " TEXT,"
-            + KEY_CALL + " TEXT)";
+            + KEY_CALL + " TEXT,"
+            + KEY_SIGNATURE + " TEXT)";
 
 
     private String CREATE_TABLE_ASSIGN_DUTIES = "CREATE TABLE " + TABLE_ALLOTED_DUTIES + " ("
@@ -214,6 +218,12 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
             + KEY_BEARING + " TEXT ,"
             + KEY_ACCURACY + " TEXT ,"
             + KEY_BOOKING_NO + " TEXT)";
+
+    private String CREATE_TABLE_LAT_LON = "CREATE TABLE " + TABLE_LAT_LON + " ("
+            + KEY_SRN + " INTEGER PRIMARY KEY AUTOINCREMENT,"
+            + KEY_BOOKING_NO + " TEXT ,"
+            + KEY_LAT + " TEXT ,"
+            + KEY_LNG + " TEXT)";
 
     private String CREATE_SAVE_INSTANCE = "CREATE TABLE " + TABLE_SAVE_INSTANCE + " ("
             + KEY_SRN + " INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -372,12 +382,13 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
         db.execSQL(CREATE_TABLE_FAILED);
         db.execSQL(CREATE_TABLE_GTRACK);
         db.execSQL(CREATE_TABLE_END_TRIP);
+        db.execSQL(CREATE_TABLE_LAT_LON);
     }
 
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL(CREATE_TABLE_END_TRIP);
+
     }
 
 
@@ -427,6 +438,7 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
         values.put(KEY_S_OTP, duty.getStartOtp());
         values.put(KEY_E_OTP, duty.getEndOtp());
         values.put(KEY_CALL, duty.getCallButton());
+        values.put(KEY_SIGNATURE, duty.signature());
         db.insertWithOnConflict(TABLE_DUTIES, null, values, SQLiteDatabase.CONFLICT_REPLACE);
         db.close();
         return true;
@@ -522,6 +534,7 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
                 duty.setStartOtp(cursor.getString(29));
                 duty.setEndOtp(cursor.getString(30));
                 duty.setCallButton(cursor.getString(31));
+                duty.setSignature(cursor.getString(32));
             } while (cursor.moveToNext());
         }
         cursor.getCount();
@@ -610,6 +623,40 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
         db.close();
 
         return duty;
+    }
+
+    public ArrayList<EndTrip> getAllEndTrip() {
+        SQLiteDatabase db = this.getReadableDatabase();
+        ArrayList<EndTrip> list= new ArrayList<>();
+
+        Cursor cursor = db.rawQuery("SELECT * FROM table_end_trip", null);
+        if (cursor.moveToFirst()) {
+            do {
+                EndTrip duty = new EndTrip();
+                duty.setToken(cursor.getString(1));
+                duty.setBookingNo(cursor.getString(2));
+                duty.setMeterreading(cursor.getString(3));
+                duty.setFromgaragekm(cursor.getString(4));
+                duty.setLat(cursor.getString(5));
+                duty.setLon(cursor.getString(6));
+                duty.setGpsPickUPToEndKM(cursor.getString(7));
+                duty.setAddress(cursor.getString(8));
+                duty.setGarageInTime(cursor.getString(9));
+                duty.setImage(cursor.getString(10));
+                duty.setMap(cursor.getString(11));
+                duty.setGarageLat(cursor.getString(12));
+                duty.setGarageLng(cursor.getString(13));
+                duty.setActual_time(cursor.getString(14));
+                duty.setLog(cursor.getString(15));
+                duty.setRunning_details(cursor.getString(16));
+                list.add(duty);
+            } while (cursor.moveToNext());
+        }
+        cursor.getCount();
+        cursor.close();
+        db.close();
+
+        return list;
     }
 
     @Override
@@ -745,6 +792,17 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
         Log.e("trip_data", i + " data");
     }
 
+    public synchronized void insertLatLon(final Location location,String bookingNo) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(KEY_BOOKING_NO, bookingNo);
+        values.put(KEY_LAT, location.getLatitude());
+        values.put(KEY_LNG, location.getLongitude());
+        long i = db.insertWithOnConflict(TABLE_LAT_LON, null, values, SQLiteDatabase.CONFLICT_REPLACE);
+        db.close();
+        Log.e("lat_lon_data", i + " data");
+    }
+
     public synchronized void insertGTrackData(String bookingNumber, final String value) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -753,6 +811,29 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
         long i = db.insertWithOnConflict(TABLE_GTRACK, null, values, SQLiteDatabase.CONFLICT_REPLACE);
         db.close();
         Log.e("gtrack", i + value);
+    }
+
+    public LatLon getLatLon(String booking_id,String token) {
+
+        SQLiteDatabase db = this.getReadableDatabase();
+        LatLon latLon = new LatLon();
+        latLon.setBookingNumber(booking_id);
+        latLon.setToken(token);
+        ArrayList<String> location = new ArrayList<>();
+        String selectQuery = "SELECT  * FROM " + TABLE_LAT_LON + " WHERE " + KEY_BOOKING_NO + " = '" + booking_id + "'";
+
+        Cursor cursor = db.rawQuery(selectQuery, null);
+        if (cursor.moveToFirst()) {
+            do {
+                location.add(cursor.getString(2)+","+cursor.getString(3));
+            } while (cursor.moveToNext());
+        }
+        cursor.getCount();
+        cursor.close();
+        db.close();
+        latLon.setLatLon(location);
+        return latLon;
+
     }
 
     public TripLocation getLastLocation(String booking_id) {
@@ -794,13 +875,14 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
 
     }
 
-    public synchronized ArrayList<MissingLocation> getFailedData(String booking_id, Context context) {
+    public synchronized ArrayList<MissingLocation> getFailedData(Context context) {
 
         SQLiteDatabase db = this.getReadableDatabase();
         ArrayList<MissingLocation> locations = new ArrayList<>();
-        String selectQuery = "SELECT  * FROM " + TABLE_FAILED + " WHERE " + KEY_BOOKING_NO + " = '" + booking_id + "' LIMIT 10";
-
-        Cursor cursor = db.rawQuery(selectQuery, null);
+        Cursor cursor = db.rawQuery("SELECT * FROM table_failed Limit 10", null);
+//        String selectQuery = "SELECT  * FROM " + TABLE_FAILED + " WHERE " + KEY_BOOKING_NO + " = '" + booking_id + "' LIMIT 10";
+//
+//        Cursor cursor = db.rawQuery(selectQuery, null);
         if (cursor.moveToFirst()) {
             do {
                 MissingLocation location = new MissingLocation();
@@ -811,7 +893,8 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
                 location.setBearing(cursor.getString(5));
                 location.setAccuracy(cursor.getString(6));
                 location.setToken(SharedPreferenceWriter.getInstance(context).getString(SPreferenceKey.TOKEN));
-                location.setBookingNumber(booking_id);
+                location.setBookingNumber(cursor.getString(7));
+                location.setAddress(SharedPreferenceWriter.getInstance(context).getString(SPreferenceKey.TRIP_STATUS));
                 location.setCursor(cursor);
                 locations.add(location);
             } while (cursor.moveToNext());
@@ -934,15 +1017,19 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
 
     @Override
     public boolean recordReach(String booking_id, double lat, double lon, String time) {
-        SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put(KEY_BOOKING_NO, booking_id);
-        values.put(KEY_SERVICE_LOCATION_LAT, lat);
-        values.put(KEY_SERVICE_LOCATION_LONG, lon);
-        values.put(KEY_TIME, 0);
-        long i = db.insertWithOnConflict(TABLE_REACH_RECORDER, null, values, SQLiteDatabase.CONFLICT_REPLACE);
-        db.close();
-        return true;
+        try {
+            SQLiteDatabase db = this.getWritableDatabase();
+            ContentValues values = new ContentValues();
+            values.put(KEY_BOOKING_NO, booking_id);
+            values.put(KEY_SERVICE_LOCATION_LAT, lat);
+            values.put(KEY_SERVICE_LOCATION_LONG, lon);
+            values.put(KEY_TIME, 0);
+            long i = db.insertWithOnConflict(TABLE_REACH_RECORDER, null, values, SQLiteDatabase.CONFLICT_REPLACE);
+            db.close();
+            return true;
+        }catch (NullPointerException e){
+            return false;
+        }
     }
 
     @Override
@@ -1057,6 +1144,16 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
         SQLiteDatabase db = this.getWritableDatabase();
         try {
             db.delete(TABLE_END_TRIP, KEY_BOOKING_NO + " = " + booking_id, null);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        db.close();
+    }
+
+    public void deleteLatLon(String booking_id) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        try {
+            db.delete(TABLE_LAT_LON, KEY_BOOKING_NO + " = " + booking_id, null);
         } catch (Exception e) {
             e.printStackTrace();
         }

@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_gravity="center"
+    android:layout_margin="@dimen/dp_10"
+    android:background="@drawable/box_black_border"
+    android:gravity="center"
+    android:padding="@dimen/dp_1"
+    android:orientation="vertical"
+    android:weightSum="2">
+
+    <TextView
+        android:id="@+id/title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/colorPrimary"
+        android:gravity="center"
+        android:padding="@dimen/dp_10"
+        android:text="@string/title"
+        android:textColor="@color/white"
+        android:textSize="@dimen/sp_20" />
+
+    <ScrollView
+        android:layout_weight="2"
+        android:layout_width="match_parent"
+        android:layout_height="0dp">
+
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <LinearLayout
+                android:id="@+id/ll_booking_id"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@color/light_gray"
+                    android:padding="@dimen/dp_10"
+                    android:text="@string/booking_no."
+                    android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                    android:textSize="@dimen/sp_15" />
+
+                <TextView
+                    android:id="@+id/txt_booking_id"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@color/dark_gray"
+                    android:padding="@dimen/dp_10"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                    android:textSize="@dimen/sp_15" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/ll_company_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/dp_1">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@color/light_gray"
+                    android:padding="@dimen/dp_10"
+                    android:text="@string/corporate_name"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                    android:textSize="@dimen/sp_15" />
+
+                <TextView
+                    android:id="@+id/txt_company_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@color/dark_gray"
+                    android:padding="@dimen/dp_10"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                    android:textSize="@dimen/sp_15" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/ll_location"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/dp_1">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@color/light_gray"
+                    android:padding="@dimen/dp_10"
+                    android:text="@string/pickup_location"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                    android:textSize="@dimen/sp_15" />
+
+                <TextView
+                    android:id="@+id/txt_location"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@color/dark_gray"
+                    android:padding="@dimen/dp_10"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                    android:textSize="@dimen/sp_15" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/ll_time"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/dp_1">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@color/light_gray"
+                    android:padding="@dimen/dp_10"
+                    android:text="@string/pickup_date_time"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                    android:textSize="@dimen/sp_15" />
+
+                <TextView
+                    android:id="@+id/txt_time"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@color/dark_gray"
+                    android:padding="@dimen/dp_10"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                    android:textSize="@dimen/sp_15" />
+            </LinearLayout>
+
+
+            <LinearLayout
+                android:id="@+id/ll_service"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/dp_1">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@color/light_gray"
+                    android:padding="@dimen/dp_10"
+                    android:text="@string/type_of_service"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                    android:textSize="@dimen/sp_15" />
+
+                <TextView
+                    android:id="@+id/txt_service"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@color/dark_gray"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:padding="@dimen/dp_10"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                    android:textSize="@dimen/sp_15" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/ll_package"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/dp_1"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@color/light_gray"
+                    android:padding="@dimen/dp_10"
+                    android:text="@string/pack"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                    android:textSize="@dimen/sp_15" />
+
+                <TextView
+                    android:id="@+id/txt_package"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@color/dark_gray"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:padding="@dimen/dp_10"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Display4"
+                    android:textSize="@dimen/sp_15" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <com.ecodriverapp.utils.SlideToActView
+        android:id="@+id/notification_ok"
+        style="@style/SlideToActView.button"
+        app:text="@string/submit" />
+
+    <com.ecodriverapp.utils.SlideToActView
+        android:id="@+id/notification_cancel"
+        style="@style/SlideToActView.button"
+        app:text="@string/cancel" />
+</LinearLayout>

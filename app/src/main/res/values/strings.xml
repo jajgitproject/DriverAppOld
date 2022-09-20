@@ -24,6 +24,7 @@
     <string name="go_on_duty">Go On Duty</string>
     <string name="go_off_duty">Go Off Duty</string>
     <string name="location">Loction</string>
+    <string name="background">App is running in background.\n Tap to return on app</string>
     <string name="ok">OK</string>
 
     <string name="reminder1">Reminder1</string>
@@ -58,7 +59,7 @@
     <string name="submit">Submit</string>
 
     <string name="rate_your_driver">Rate Your Driver</string>
-<!--    <string name="kms_instructions"><![CDATA[<font color=\'#cc0029\'>&nbsp*</font>]]></string>-->
+    <!--    <string name="kms_instructions"><![CDATA[<font color=\'#cc0029\'>&nbsp*</font>]]></string>-->
     <string name="kms_instructions"><p><font color="#cc0029">*</font></p> Actual kms may vary post accounting for data/connectivity loss.</string>
     <string name="capture_sign">Capture Sign</string>
     <string name="signature_here">Signature Here</string>
@@ -118,7 +119,7 @@
     <string name="dispatch_remark">Dispatch Remark</string>
     <string name="total_amount">Total Amount</string>
     <string name="Back">Back</string>
-    <string name="skip">Skip</string>
+    <string name="skip">OTP Not Receive</string>
     <string name="guest_not_come">Guest not came</string>
     <string name="booking_cancel">Booking was cancelled</string>
     <string name="go_with_other">Guest go with other Car</string>
@@ -162,6 +163,7 @@
     <string name="last_meter_reading">Last Meter Reading</string>
     <string name="title">Title</string>
     <string name="duty_slip">Duty Slip</string>
+    <string name="slip">Duty Slip No.</string>
     <string name="upload_slip">Please upload photo of duty slip</string>
     <string name="otp">OTP</string>
     <string name="start_otp">Start Trip OTP</string>
@@ -187,6 +189,16 @@
     <string name="latitude">Latitude</string>
     <string name="longitude">Longitude</string>
     <string name="location_updated">location update</string>
+    <string name="self_declaration">SELF-DECLARATION FORM</string>
+    <string name="self_declaration_agreement">I agree to the following points to the best of my knowledge and self-testing done.</string>
+    <string name="self_temperature"><![CDATA[• My body temperature is below 99° F]]></string>
+    <string name="self_symptoms">• I do not have flu-like symptoms.</string>
+    <string name="self_clarify">• I did not have any contact with a confirmed or suspected nCOV patient in the last 14 days.</string>
+    <string name="my_body_temperature">"My body temperature °F"</string>
+    <string name="cabin">Isolated cabin</string>
+    <string name="guest_mobile">Guest Mobile</string>
+    <string name="submit_pending_duties">Submit pending duties</string>
+    <string name="accepted_bookings">Accepted Bookings</string>
 
 
 </resources>
