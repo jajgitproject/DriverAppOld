@@ -5,8 +5,11 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 
+import com.ecodriverapp.BuildConfig;
 import com.ecodriverapp.activity.Home;
 import com.ecodriverapp.network.ClientConnection;
 import com.ecodriverapp.network.ClientService;
@@ -26,14 +29,13 @@ public class GpsTrackerBootReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+//        Intent restartServiceIntent = new Intent(context,LocationUpdatesService.class).putExtra("from","boot");
+//        restartServiceIntent.setPackage(BuildConfig.APPLICATION_ID);
+//        context.startService(restartServiceIntent);
         try {
             if (SharedPreferenceWriter.getInstance(context).getBoolean(SPreferenceKey.LOCATION_OUT)) {
                 phoneStatusService(context);
             }
-            Intent i = new Intent();
-            i.setClassName("com.ecodriverapp", Home.class.getName());
-            i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            context.startActivity(i);
         } catch (Exception e) {
             e.printStackTrace();
         }

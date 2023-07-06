@@ -49,6 +49,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.security.Signature;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -219,6 +220,12 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
     public void onPause() {
         mListener.onFragmentLoad("Customer Sign", null);
         super.onPause();
+
+        try {
+            SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.SIGN, signature());
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private String signature() throws Exception {
@@ -274,14 +281,19 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
 //                getActivity().getSupportFragmentManager().popBackStack();
 //                break;
             case R.id.btn_clear:
+                SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.SIGN, "");
                 ((SignatureView) sign_view).clearCanvas();
                 break;
             case R.id.btn_submit:
-                if (!SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.SKIP)) {
-                    try {
-                        route();
-                    } catch (Exception e) {
-                        e.printStackTrace();
+                if (SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.SKIP)) {
+                    if (!((SignatureView) sign_view).isSigned()) {
+                        Toast.makeText(getActivity(), "Please take Customer Sing", Toast.LENGTH_SHORT).show();
+                    } else {
+                        try {
+                            route();
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
                     }
                 } else if (duty.noSignature()) {
                     try {
@@ -343,11 +355,10 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
         if (recorded) {
             SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.PATH_RECORDING, false);
             SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.TRACKING_STARTED, false);
-            SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.GTRACK, false);
+            SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.IS_LAT_LNG_REQUIRED, false);
             SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.LOCATION_OUT, false);
             SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.TNC_BOOKING_NO, "");
             SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.BOOKING_STATUS, "");
-            SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.BOOKING_ID, "");
             new DatabaseHandler(getActivity()).deleteDuty(booking_id);
 //            new DatabaseHandler(getActivity()).deleteRecordedPath(booking_id);
             mListener.onTripComplete();
@@ -368,7 +379,6 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
     @Override
     public void onLocationUpdate(Location location) {
         myLocation = location;
-
     }
 
 
@@ -470,6 +480,9 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
                         && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData().getStatus() != null
                         && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData().getStatus().equalsIgnoreCase("SUCCESS")) {
                     ProgressHUD.cancelDialog();
+                    SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.IS_TRIP_RUNNING, false);
+                    SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.BOOKING_ID, "");
+                    SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.SIGN, "");
                     transactFragment(Extras.newInstance(String.valueOf(reading), booking_id));
                 } else {
                     ProgressHUD.cancelDialog();

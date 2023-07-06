@@ -347,9 +347,7 @@ public class StartTrip extends Fragment implements View.OnClickListener, MyLocat
                         SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.TRIP_STATUS, "StartTrip");
                         SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.ADDRESS, address);
                         SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.PATH_RECORDING, true);
-                        if (new DatabaseHandler(getActivity()).getGtrack(booking_id)) {
-                            SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.GTRACK, true);
-                        }
+                        SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.GTRACK, new DatabaseHandler(getActivity()).getGtrack(booking_id));
                         SharedPreferenceWriter.getInstance(getActivity()).writeLongValue(SPreferenceKey.INTERVAL, System.currentTimeMillis());
                         SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.TRAVELLED, true);
                         new DatabaseHandler(getActivity()).updateLocationOutDistance(response.body().getBody().getStartTripData().getStartTripResultData().getFromGarageKM(), booking_id);

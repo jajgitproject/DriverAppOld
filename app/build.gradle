@@ -9,20 +9,21 @@ android {
         applicationId "com.ecodriverapp"
         minSdkVersion 23
         targetSdkVersion 33
-        versionCode 36
-        versionName "1.2.7"
+        versionCode 43
+        versionName "1.3.3"
 //        testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
         release {
-            buildConfigField("String", "BASE_URL", "\"https://www.ecodriverapp.in/Services/\"")
+//            buildConfigField("String", "BASE_URL", "\"https://www.ecodriverapp.in/Services/\"") // OLD LIVE URL
+            buildConfigField("String", "BASE_URL", "\"https://ecodriverappuat.com/services/\"")// NEW LIVE URL
             buildConfigField("String", "MAP_KEY", "\"AIzaSyCeCm5KD8Kp8RNkzPNYtl42HA4RtPwRsnQ\"")
             manifestPlaceholders = [mapApiKeyValue: "AIzaSyCeCm5KD8Kp8RNkzPNYtl42HA4RtPwRsnQ"]
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
         debug {
-            buildConfigField("String", "BASE_URL", "\"https://www.ecodriverapp.in/Services/\"")
+            buildConfigField("String", "BASE_URL", "\"https://ecodriverappuat.com/services/\"")
 //            buildConfigField("String", "BASE_URL", "\"http://13.71.25.27/Services/\"")
             buildConfigField("String", "MAP_KEY", "\"AIzaSyAnx0Kb8oNJ--kQhn4xD8l8t7JLebU8gF8\"")
             minifyEnabled false

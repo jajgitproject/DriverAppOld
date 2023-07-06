@@ -99,8 +99,8 @@ import retrofit2.Response;
 public class Home extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener, HomeTitleChangeListener, DrawerLocker, UploadResponseListener, Foreground.ForegroundListener, StatusResponseListener {
 
     public final static int PERM_REQUEST_CODE_DRAW_OVERLAYS = 1234;
-    private static final int PERMISSION_REQUEST_CODE = 123;
     public static final int REQUEST_CHECK_SETTINGS = 56;
+    private static final int PERMISSION_REQUEST_CODE = 123;
     private static final int WIFI_ENABLE_REQUEST = 0x1006;
     private static final String TAG = "HomeActivity";
     private static Home home;
@@ -111,7 +111,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
     private LocationUtils locationUtils;
     private AlertDialog mInternetDialog;
     private SharedPreferenceWriter writer;
-    private BroadcastReceiver mNetworkDetectReceiver = new BroadcastReceiver() {
+    private final BroadcastReceiver mNetworkDetectReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             checkInternetConnection();
@@ -123,7 +123,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
     private Menu call_menu;
     private DutyStatusThread statusThread;
     private MenuItem item;
-    private BroadcastReceiver message = new BroadcastReceiver() {
+    private final BroadcastReceiver message = new BroadcastReceiver() {
 
         @Override
         public void onReceive(Context context, final Intent intent) {
@@ -164,6 +164,35 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
     private Fragment fragment;
     private MyReceiver myReceiver;
 //    private PowerManager.WakeLock wakeLock;
+    private ActionBarDrawerToggle toggle;
+    private DrawerLayout drawer;
+    private DatabaseHandler db_handler;
+    private Handler responseHandler;
+    private UploadLocationThread locationThread;
+    // A reference to the service used to get location updates.
+    private LocationUpdatesService mService = null;
+    // Tracks the bound state of the service.
+    private boolean mBound = false;
+    // Monitors the state of the connection to the service.
+    private final ServiceConnection mServiceConnection = new ServiceConnection() {
+
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder service) {
+            LocationUpdatesService.LocalBinder binder = (LocationUpdatesService.LocalBinder) service;
+            mService = binder.getService();
+//            mService.requestLocationUpdates();
+            if (SharedPreferenceWriter.getInstance(Home.this).getBoolean(SPreferenceKey.LOCATION_OUT)) {
+                mService.requestLocationUpdates();
+            }
+            mBound = true;
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            mService = null;
+            mBound = false;
+        }
+    };
 
     public static Home getHomeInstance() {
         if (home != null) {
@@ -173,12 +202,6 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         }
 
     }
-
-    private ActionBarDrawerToggle toggle;
-    private DrawerLayout drawer;
-    private DatabaseHandler db_handler;
-    private Handler responseHandler;
-    private UploadLocationThread locationThread;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -208,6 +231,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         navigationView.setNavigationItemSelectedListener(this);
         final String booking_Id = SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.BOOKING_ID);
         boolean location_out = SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.LOCATION_OUT);
+        boolean is_running = SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.IS_TRIP_RUNNING);
         boolean VOID = SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.VOID);
 
 
@@ -237,7 +261,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
             Log.e("OnDutyVoid", "POP BACK STACK");
         }
 
-        if (location_out && booking_Id != null && !booking_Id.equalsIgnoreCase("") && fragment != null) {
+        if (is_running && booking_Id != null && !booking_Id.equalsIgnoreCase("") && fragment != null) {
             getSupportFragmentManager().beginTransaction().replace(R.id.container, new HomeMainFragment(), "Main").commitAllowingStateLoss();
             getSupportFragmentManager().beginTransaction().addToBackStack("back").replace(R.id.container, fragment).commitAllowingStateLoss();
         } else if (!isFinishing()) {
@@ -724,7 +748,6 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         }
     }
 
-
     private void serviceOnGoOffDuty() throws Exception {
         if (!ClientConnection.getInstance().isNetworkAvailable(this)) {
             Toast.makeText(this, "Please check your internet connection", Toast.LENGTH_SHORT).show();
@@ -882,21 +905,25 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
                 if (response != null && response.isSuccessful() && response.body() != null && response.body().getBody() != null && response.body().getBody().getUpdateLocationOutStatusResponseData() != null && response.body().getBody().getUpdateLocationOutStatusResponseData().getUpdateLocationOutStatusResultData() != null && response.body().getBody().getUpdateLocationOutStatusResponseData().getUpdateLocationOutStatusResultData().getRequestkey() != null && response.body().getBody().getUpdateLocationOutStatusResponseData().getUpdateLocationOutStatusResultData().getRequestkey().equalsIgnoreCase("UpdateLocationOutStatus") && response.body().getBody().getUpdateLocationOutStatusResponseData().getUpdateLocationOutStatusResultData().getStatus().equalsIgnoreCase("SUCCESS")) {
+                    Duty d = new DatabaseHandler(Home.this).getDuty(booking_id);
                     SharedPreferenceWriter.getInstance(Home.this).writeStringValue(SPreferenceKey.TRIP_STATUS, "LocationOut");
 
                     SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.LOCATION_OUT, true);
+                    SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.IS_TRIP_RUNNING, true);
                     SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.TRACKING_STARTED, true);
                     SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.PICK_UP_IN, false);
                     SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.PICK_UP_OUT, false);
                     SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.DROP_UP_IN, false);
                     SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.DROP_UP_OUT, false);
                     SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.SKIP, false);
+                    SharedPreferenceWriter.getInstance(Home.this).writeStringValue(SPreferenceKey.SIGN, "");
 
                     mService.requestLocationUpdates();
                     setDrawerEnabled(false);
 
 
-                    Duty d = new DatabaseHandler(Home.this).getDuty(booking_id);
+                    SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.IS_LAT_LNG_REQUIRED, d.isLatLongRequired());
+                    SharedPreferenceWriter.getInstance(Home.this).writeBooleanValue(SPreferenceKey.IS_RUNNING_DETAILS_REQUIRED, d.isRunningDetailsRequired());
                     phone = d.getGuest_mobile().trim();
                     if (phone != null && !phone.equalsIgnoreCase("")) {
                         call_menu.findItem(R.id.call).setVisible(true);
@@ -935,14 +962,12 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         });
     }
 
-
     @SuppressLint("MissingPermission")
     private void callCustomer(String phone) {
         Intent callIntent = new Intent(Intent.ACTION_CALL);
         callIntent.setData(Uri.parse("tel:" + phone));
         startActivity(callIntent);
     }
-
 
     @SuppressLint("NewApi")
     private boolean checkPermission() {
@@ -1004,7 +1029,6 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         super.onPause();
     }
 
-
     public void dialogDutyAccept(final NotificationBean bean) {
 
         final Dialog dialog = new Dialog(this, R.style.MyDialogTheme);
@@ -1057,7 +1081,6 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
             e.printStackTrace();
         }
     }
-
 
     private void tripStatus(final String status, NotificationBean bean, SlideToActView view, Dialog dialog) throws Exception {
         SharedPreferenceWriter writer = SharedPreferenceWriter.getInstance(Home.this);
@@ -1306,7 +1329,6 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         });
     }
 
-
     private void serviceRefreshLogin() throws Exception {
         if (!ClientConnection.getInstance().isNetworkAvailable(this)) {
             Toast.makeText(this, "Please check your internet connection", Toast.LENGTH_SHORT).show();
@@ -1354,7 +1376,6 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         });
     }
 
-
     @Override
     public void onSuccess(String booking) {
 
@@ -1379,21 +1400,6 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
             }
         }
     }
-
-
-    /**
-     * Receiver for broadcasts sent by {@link LocationUpdatesService}.
-     */
-    private class MyReceiver extends BroadcastReceiver {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            Location location = intent.getParcelableExtra(EXTRA_LOCATION);
-            if (location != null) {
-                onLocationUpdate(location);
-            }
-        }
-    }
-
 
     public synchronized void onLocationUpdate(final Location location) {
         this.myLocation = location;
@@ -1478,7 +1484,6 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
 
     }
 
-
     @Override
     public void onDutyStatusChange() {
         Log.e("onDutyStatusChange", "status changed");
@@ -1487,6 +1492,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         SharedPreferenceWriter.getInstance(this).writeBooleanValue(SPreferenceKey.PATH_RECORDING, false);
         SharedPreferenceWriter.getInstance(this).writeBooleanValue(SPreferenceKey.TRACKING_STARTED, false);
         SharedPreferenceWriter.getInstance(this).writeBooleanValue(SPreferenceKey.LOCATION_OUT, false);
+        SharedPreferenceWriter.getInstance(this).writeBooleanValue(SPreferenceKey.IS_TRIP_RUNNING, false);
         SharedPreferenceWriter.getInstance(this).writeStringValue(SPreferenceKey.TNC_BOOKING_NO, "");
         SharedPreferenceWriter.getInstance(this).writeStringValue(SPreferenceKey.BOOKING_STATUS, "");
         SharedPreferenceWriter.getInstance(this).writeStringValue(SPreferenceKey.BOOKING_ID, "");
@@ -1536,37 +1542,9 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         });
     }
 
-    // Monitors the state of the connection to the service.
-    private final ServiceConnection mServiceConnection = new ServiceConnection() {
-
-        @Override
-        public void onServiceConnected(ComponentName name, IBinder service) {
-            LocationUpdatesService.LocalBinder binder = (LocationUpdatesService.LocalBinder) service;
-            mService = binder.getService();
-//            mService.requestLocationUpdates();
-            if (SharedPreferenceWriter.getInstance(Home.this).getBoolean(SPreferenceKey.LOCATION_OUT)) {
-                mService.requestLocationUpdates();
-            }
-            mBound = true;
-        }
-
-        @Override
-        public void onServiceDisconnected(ComponentName name) {
-            mService = null;
-            mBound = false;
-        }
-    };
-
-    // A reference to the service used to get location updates.
-    private LocationUpdatesService mService = null;
-
-    // Tracks the bound state of the service.
-    private boolean mBound = false;
-
-
     public void serviceBooking() throws Exception {
         ProgressHUD.showDialog(Home.this, getString(R.string.please_wait), true, true).show();
-        if(!ClientConnection.getInstance().isNetworkAvailable(this)){
+        if (!ClientConnection.getInstance().isNetworkAvailable(this)) {
             Toast.makeText(this, "Please check your internet connection", Toast.LENGTH_SHORT).show();
             ProgressHUD.cancelDialog();
             return;
@@ -1615,7 +1593,6 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
 
     }
 
-
     public void dialogAcceptedTrips(List<Duty> dutyList) {
 
         final Dialog dialog = new Dialog(this, R.style.MyDialogTheme);
@@ -1624,7 +1601,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         assert dialog.getWindow() != null;
         dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.parseColor("#00000000")));
         dialog.setCancelable(false);
-        RecyclerView duty_list_view = (RecyclerView) dialog.findViewById(R.id.dialog_duty_list);
+        RecyclerView duty_list_view = dialog.findViewById(R.id.dialog_duty_list);
         writer = SharedPreferenceWriter.getInstance(this);
 
         BookingDetailsAdapter mAdapter = new BookingDetailsAdapter(dutyList);
@@ -1639,6 +1616,19 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
             }
         });
         dialog.show();
+    }
+
+    /**
+     * Receiver for broadcasts sent by {@link LocationUpdatesService}.
+     */
+    private class MyReceiver extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            Location location = intent.getParcelableExtra(EXTRA_LOCATION);
+            if (location != null) {
+                onLocationUpdate(location);
+            }
+        }
     }
 
 }

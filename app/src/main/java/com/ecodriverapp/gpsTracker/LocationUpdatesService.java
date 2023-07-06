@@ -73,6 +73,7 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
+import com.google.maps.android.PolyUtil;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -113,74 +114,84 @@ import retrofit2.Response;
 public class LocationUpdatesService extends Service implements LocationListener {
 
     private static final String PACKAGE_NAME = BuildConfig.APPLICATION_ID;
-
+    public static final String ACTION_BROADCAST = PACKAGE_NAME + ".broadcast";
+    public static final String EXTRA_LOCATION = PACKAGE_NAME + ".location";
     private static final String TAG = LocationUpdatesService.class.getSimpleName();
-
-    private boolean endTripSending = false;
-
     /**
      * The name of the channel for notifications.
      */
     private static final String CHANNEL_ID = "channel_01";
-
-    public static final String ACTION_BROADCAST = PACKAGE_NAME + ".broadcast";
-
-    public static final String EXTRA_LOCATION = PACKAGE_NAME + ".location";
-    private static final String EXTRA_STARTED_FROM_NOTIFICATION = PACKAGE_NAME +
-            ".started_from_notification";
-
-    private final IBinder mBinder = new LocalBinder();
-
+    private static final String EXTRA_STARTED_FROM_NOTIFICATION = PACKAGE_NAME + ".started_from_notification";
     /**
      * The desired interval for location updates. Inexact. Updates may be more or less frequent.
      */
     private static final long UPDATE_INTERVAL_IN_MILLISECONDS = 10000;
-
     /**
      * The fastest rate for active location updates. Updates will never be more frequent
      * than this value.
      */
-    private static final long FASTEST_UPDATE_INTERVAL_IN_MILLISECONDS =
-            UPDATE_INTERVAL_IN_MILLISECONDS / 2;
-
+    private static final long FASTEST_UPDATE_INTERVAL_IN_MILLISECONDS = UPDATE_INTERVAL_IN_MILLISECONDS / 2;
     /**
      * The identifier for the notification displayed for the foreground service.
      */
     private static final int NOTIFICATION_ID = 12345678;
+    /**
+     * Makes a request for location updates. Note that in this sample we merely log the
+     * {@link SecurityException}.
+     */
 
+    private static final int LOCATION_INTERVAL = 20000;
+    private static final float LOCATION_DISTANCE = 10f;
+    private final IBinder mBinder = new LocalBinder();
+    BroadcastReceiver screenReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+
+            if (intent.getAction() != null && intent.getAction().equals(Intent.ACTION_SCREEN_OFF)) {
+                try {
+                    ServiceDriverBehaviour.getInstance().setCall(ServiceDriverBehaviour.SCREEN_OFF, LocationUpdatesService.this, "", false);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            } else if (intent.getAction() != null && intent.getAction().equals(Intent.ACTION_SCREEN_ON)) {
+                try {
+                    ServiceDriverBehaviour.getInstance().setCall(ServiceDriverBehaviour.SCREEN_ON, LocationUpdatesService.this, "", false);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+
+        }
+    };
+    private boolean endTripSending = false;
     /**
      * Used to check whether the bound activity has really gone away and not unbound as part of an
      * orientation change. We create a foreground service notification only if the former takes
      * place.
      */
     private boolean mChangingConfiguration = false;
-
     private NotificationManager mNotificationManager;
-
     /**
      * Contains parameters used by {@link com.google.android.gms.location.FusedLocationProviderClient}.
      */
     private LocationRequest mLocationRequest;
-
     /**
      * Provides access to the Fused Location Provider API.
      */
     private FusedLocationProviderClient mFusedLocationClient;
-
     /**
      * Callback for changes in location.
      */
     private LocationCallback mLocationCallback;
-
     private int count = 1;
     private int error = 1;
     private Handler mServiceHandler;
-
     /**
      * The current location.
      */
     private Location mLocation;
     private LocationManager mLocationManager;
+    private int k = 0;
 
     public LocationUpdatesService() {
     }
@@ -188,7 +199,6 @@ public class LocationUpdatesService extends Service implements LocationListener 
     @Override
     public void onCreate() {
         mFusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
-
         mLocationCallback = new LocationCallback() {
             @Override
             public void onLocationResult(LocationResult locationResult) {
@@ -215,8 +225,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
                 }
 
                 if (value >= 60 && SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getBoolean(SPreferenceKey.PATH_RECORDING)) {
-                     new DatabaseHandler(LocationUpdatesService.this).insertLatLon(location,
-                            SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getString(SPreferenceKey.BOOKING_ID));
+                    new DatabaseHandler(LocationUpdatesService.this).insertLatLon(location, SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getString(SPreferenceKey.BOOKING_ID));
                     SharedPreferenceWriter.getInstance(LocationUpdatesService.this).writeIntValue(SPreferenceKey.TIMER, 0);
                 } else {
                     Log.e("Timer:", "Count:" + value);
@@ -240,8 +249,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             CharSequence name = getString(R.string.app_name);
             // Create the channel for the notification
-            NotificationChannel mChannel =
-                    new NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_DEFAULT);
+            NotificationChannel mChannel = new NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_DEFAULT);
             mChannel.setSound(Uri.parse(""), Notification.AUDIO_ATTRIBUTES_DEFAULT);
             mChannel.setShowBadge(false);
 
@@ -323,15 +331,6 @@ public class LocationUpdatesService extends Service implements LocationListener 
 
     }
 
-    /**
-     * Makes a request for location updates. Note that in this sample we merely log the
-     * {@link SecurityException}.
-     */
-
-    private static final int LOCATION_INTERVAL = 20000;
-    private static final float LOCATION_DISTANCE = 10f;
-
-
     private void registerScreenReceiver() {
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_ON);
@@ -352,8 +351,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
         Utils.setRequestingLocationUpdates(this, true);
         startService(new Intent(getApplicationContext(), LocationUpdatesService.class));
         try {
-            mFusedLocationClient.requestLocationUpdates(mLocationRequest,
-                    mLocationCallback, Looper.myLooper());
+            mFusedLocationClient.requestLocationUpdates(mLocationRequest, mLocationCallback, Looper.myLooper());
             mLocationManager = (LocationManager) getApplicationContext().getSystemService(Context.LOCATION_SERVICE);
             assert mLocationManager != null;
 //            try {
@@ -399,28 +397,18 @@ public class LocationUpdatesService extends Service implements LocationListener 
     private Notification getNotification() {
         Intent intent = new Intent(this, LocationUpdatesService.class);
 
-        CharSequence text = Utils.getString(this,R.string.background);
+        CharSequence text = Utils.getString(this, R.string.background);
 
         // Extra to help us figure out if we arrived in onStartCommand via the notification or not.
         intent.putExtra(EXTRA_STARTED_FROM_NOTIFICATION, true);
 
         // The PendingIntent that leads to a call to onStartCommand() in this service.
-        PendingIntent servicePendingIntent = PendingIntent.getService(this, 0, intent,
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent servicePendingIntent = PendingIntent.getService(this, 0, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         // The PendingIntent to launch activity.
-        PendingIntent activityPendingIntent = PendingIntent.getActivity(this, 0,
-                new Intent(this, Home.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent activityPendingIntent = PendingIntent.getActivity(this, 0, new Intent(this, Home.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(this)
-                .setContentIntent(activityPendingIntent)
-                .setContentText(text)
-                .setContentTitle(Utils.getLocationTitle(this))
-                .setOngoing(true)
-                .setPriority(Notification.PRIORITY_HIGH)
-                .setSmallIcon(R.drawable.push_car).setColor(Color.RED)
-                .setTicker(text)
-                .setWhen(System.currentTimeMillis());
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this).setContentIntent(activityPendingIntent).setContentText(text).setContentTitle(Utils.getLocationTitle(this)).setOngoing(true).setPriority(Notification.PRIORITY_HIGH).setSmallIcon(R.drawable.push_car).setColor(Color.RED).setTicker(text).setWhen(System.currentTimeMillis());
 
         // Set the Channel ID for Android O.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -434,18 +422,17 @@ public class LocationUpdatesService extends Service implements LocationListener 
 
     private void getLastLocation() {
         try {
-            mFusedLocationClient.getLastLocation()
-                    .addOnCompleteListener(new OnCompleteListener<Location>() {
-                        @Override
-                        public void onComplete(@NonNull Task<Location> task) {
-                            if (task.isSuccessful() && task.getResult() != null) {
-                                mLocation = task.getResult();
-                                SharedPreferenceWriter.getInstance(LocationUpdatesService.this).writeBooleanValue(SPreferenceKey.GPS_ON, true);
-                            } else {
-                                Log.w(TAG, "Failed to get location.");
-                            }
-                        }
-                    });
+            mFusedLocationClient.getLastLocation().addOnCompleteListener(new OnCompleteListener<Location>() {
+                @Override
+                public void onComplete(@NonNull Task<Location> task) {
+                    if (task.isSuccessful() && task.getResult() != null) {
+                        mLocation = task.getResult();
+                        SharedPreferenceWriter.getInstance(LocationUpdatesService.this).writeBooleanValue(SPreferenceKey.GPS_ON, true);
+                    } else {
+                        Log.w(TAG, "Failed to get location.");
+                    }
+                }
+            });
         } catch (SecurityException unlikely) {
             Log.e(TAG, "Lost location permission." + unlikely);
         }
@@ -455,12 +442,26 @@ public class LocationUpdatesService extends Service implements LocationListener 
         Log.i(TAG, "New location: " + location);
 
         mLocation = location;
+        if (SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.TRACKING_STARTED)) {
+            recordTripRoute(location);
+        }
+        if (SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.IS_LAT_LNG_REQUIRED)) {
+            handleLocationUpdate(location);
+        }
 
+        geoCage(location);
+
+        // Update notification content if running as a foreground service.
+        if (serviceIsRunningInForeground(this)) {
+            mNotificationManager.notify(NOTIFICATION_ID, getNotification());
+        }
+
+    }
+
+    private void handleLocationUpdate(final Location location) {
         if (SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.TRACKING_STARTED)) {
             try {
                 uploadLocationService(location);
-                Log.e(TAG, "Inserted location" + location.getLatitude() + "," + location.getLongitude());
-
             } catch (Exception e) {
                 onFailed(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.BOOKING_ID), location);
                 Log.e(TAG, "Insertion location failed" + location.getLatitude() + "," + location.getLongitude());
@@ -475,14 +476,6 @@ public class LocationUpdatesService extends Service implements LocationListener 
                 e.printStackTrace();
             }
         }
-
-        geoCage(location);
-
-        // Update notification content if running as a foreground service.
-        if (serviceIsRunningInForeground(this)) {
-            mNotificationManager.notify(NOTIFICATION_ID, getNotification());
-        }
-
     }
 
     /**
@@ -537,25 +530,13 @@ public class LocationUpdatesService extends Service implements LocationListener 
     }
 
     /**
-     * Class used for the client Binder.  Since this service runs in the same process as its
-     * clients, we don't need to deal with IPC.
-     */
-    public class LocalBinder extends Binder {
-        public LocationUpdatesService getService() {
-            return LocationUpdatesService.this;
-        }
-    }
-
-    /**
      * Returns true if this is a foreground service.
      *
      * @param context The {@link Context}.
      */
     public boolean serviceIsRunningInForeground(Context context) {
-        ActivityManager manager = (ActivityManager) context.getSystemService(
-                Context.ACTIVITY_SERVICE);
-        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(
-                Integer.MAX_VALUE)) {
+        ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
             if (getClass().getName().equals(service.service.getClassName())) {
                 if (service.foreground) {
                     return true;
@@ -564,7 +545,6 @@ public class LocationUpdatesService extends Service implements LocationListener 
         }
         return false;
     }
-
 
     private void geoCage(Location driverLocation) {
         SharedPreferenceWriter writer = SharedPreferenceWriter.getInstance(this);
@@ -643,7 +623,6 @@ public class LocationUpdatesService extends Service implements LocationListener 
 
     }
 
-
     private float getGeoDistance(Location driverLocation, Location destinationLocation) {
         float[] resultList = new float[1];
         Location.distanceBetween(driverLocation.getLatitude(), driverLocation.getLongitude(), destinationLocation.getLatitude(), destinationLocation.getLongitude(), resultList);
@@ -669,12 +648,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
             call.enqueue(new Callback<SoapResponseEnvelope>() {
                 @Override
                 public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
-                    if (response.isSuccessful()
-                            && response.body() != null &&
-                            response.body().getBody() != null &&
-                            response.body().getBody().getMissingAppLatLong() != null &&
-                            response.body().getBody().getMissingAppLatLong().getUploadMissinglatlonResult() != null &&
-                            response.body().getBody().getMissingAppLatLong().getUploadMissinglatlonResult().getStatus().equals("SUCCESS")) {
+                    if (response.isSuccessful() && response.body() != null && response.body().getBody() != null && response.body().getBody().getMissingAppLatLong() != null && response.body().getBody().getMissingAppLatLong().getUploadMissinglatlonResult() != null && response.body().getBody().getMissingAppLatLong().getUploadMissinglatlonResult().getStatus().equals("SUCCESS")) {
                         if (new DatabaseHandler(LocationUpdatesService.this).deleteMissingData(locations.get(0).getBookingNumber(), locations.get(0).getCursor())) {
                             try {
                                 sendMissingData();
@@ -728,12 +702,22 @@ public class LocationUpdatesService extends Service implements LocationListener 
         }
     }
 
+    private void recordTripRoute(final Location location) {
+        if (SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.PATH_RECORDING)) {
+            DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
+            dateFormat.setTimeZone(TimeZone.getDefault());
+            Date date = new Date(location.getTime());
+            if ((location.getSpeed() * 3.6) > 20) {
+                SharedPreferenceWriter.getInstance(this).writeBooleanValue(SPreferenceKey.TRAVELLED, true);
+            }
+            DatabaseHandler d = new DatabaseHandler(this);
+            d.tempRecordPath(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.BOOKING_ID), location.getLatitude(), location.getLongitude(), "0");
+            d.close();
+            Log.e(TAG, "Inserted location" + location.getLatitude() + "," + location.getLongitude() + " " + date);
+        }
+    }
 
     private synchronized void uploadLocationService(final Location location) throws Exception {
-
-        DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
-        dateFormat.setTimeZone(TimeZone.getDefault());
-        Date date = new Date(location.getTime());
         DecimalFormat form = new DecimalFormat("0.00");
 
         SoapRequestData data = new SoapRequestData();
@@ -745,36 +729,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
         data.setBearing(form.format(location.getBearing()));
         data.setTime_stamp(String.valueOf(location.getTime()));
         data.setAccuracy(form.format(location.getAccuracy()));
-        if (SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.PATH_RECORDING)) {
-            if ((location.getSpeed() * 3.6) > 20) {
-                SharedPreferenceWriter.getInstance(this).writeBooleanValue(SPreferenceKey.TRAVELLED, true);
-            }
-            new DatabaseHandler(this).tempRecordPath(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.BOOKING_ID), location.getLatitude(), location.getLongitude(), "0");
-
-//            if (LocationUtils.isAddressable(location, this) && !SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.GTRACK)) {
-//                try {
-//                    assert LocationUtils.getContext() != null;
-//                    String address = LocationUtils.getContext().getCurrentAddress();
-//
-//                    if (!address.equals("0") && matchCase(address)) {
-//                        data.setAddress(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.TRIP_STATUS));
-//                        Log.e("Address Send", "true");
-//                    } else {
-//                        data.setAddress(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.TRIP_STATUS));
-//                    }
-//                } catch (Exception ignored) {
-//                    Log.e("Address Send", "false");
-//                }
-//
-//            } else {
-            data.setAddress(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.TRIP_STATUS));
-//            }
-            Log.e("Location time", date.toString());
-        } else {
-            data.setAddress(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.TRIP_STATUS));
-        }
-
-
+        data.setAddress(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.TRIP_STATUS));
         SoapBody body = new SoapBody();
         SoapEnvelop envelop = new SoapEnvelop();
         body.setUploadLatLon(data);
@@ -785,13 +740,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
         call.enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
-                if (response.isSuccessful()
-                        && response.body() != null
-                        && response.body().getBody() != null
-                        && response.body().getBody().getUploadLatLonResponse() != null
-                        && response.body().getBody().getUploadLatLonResponse().getUploadLatLonResult() != null
-                        && response.body().getBody().getUploadLatLonResponse().getUploadLatLonResult().getStatus() != null
-                        && response.body().getBody().getUploadLatLonResponse().getUploadLatLonResult().getStatus().equals("SUCCESS")) {
+                if (response.isSuccessful() && response.body() != null && response.body().getBody() != null && response.body().getBody().getUploadLatLonResponse() != null && response.body().getBody().getUploadLatLonResponse().getUploadLatLonResult() != null && response.body().getBody().getUploadLatLonResponse().getUploadLatLonResult().getStatus() != null && response.body().getBody().getUploadLatLonResponse().getUploadLatLonResult().getStatus().equals("SUCCESS")) {
 
                     if (!SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getBoolean(SPreferenceKey.SENDING)) {
                         SharedPreferenceWriter.getInstance(LocationUpdatesService.this).writeBooleanValue(SPreferenceKey.SENDING, true);
@@ -822,29 +771,6 @@ public class LocationUpdatesService extends Service implements LocationListener 
         });
     }
 
-
-    BroadcastReceiver screenReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-
-            if (intent.getAction() != null && intent.getAction().equals(Intent.ACTION_SCREEN_OFF)) {
-                try {
-                    ServiceDriverBehaviour.getInstance().setCall(ServiceDriverBehaviour.SCREEN_OFF, LocationUpdatesService.this, "", false);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            } else if (intent.getAction() != null && intent.getAction().equals(Intent.ACTION_SCREEN_ON)) {
-                try {
-                    ServiceDriverBehaviour.getInstance().setCall(ServiceDriverBehaviour.SCREEN_ON, LocationUpdatesService.this, "", false);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }
-
-        }
-    };
-
-
     private void sendEndTripData() {
 
         EndTrip trip = new DatabaseHandler(this).getEndTrip();
@@ -859,7 +785,17 @@ public class LocationUpdatesService extends Service implements LocationListener 
                 }
             } else {
                 try {
-                    getAddresses(trip);
+                   if(!SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getBoolean(SPreferenceKey.GTRACK) && SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getBoolean(SPreferenceKey.IS_RUNNING_DETAILS_REQUIRED)){
+                        getAddresses(trip);
+                    }else {
+                       DatabaseHandler db=new DatabaseHandler(this);
+                       List<LatLng> mapPoints = db.getRecodedLine(trip.getBookingNo());
+                       db.close();
+                       int size = mapPoints.size();
+                       String count = String.valueOf(size);
+                       getDistance(trip, "",  count);
+                   }
+
                 } catch (IOException e) {
                     endTripSending = true;
                     e.printStackTrace();
@@ -873,20 +809,25 @@ public class LocationUpdatesService extends Service implements LocationListener 
     private void getAddresses(EndTrip trip) throws IOException {
         Geocoder geocoder = new Geocoder(this);
         StringBuilder running_details = new StringBuilder();
-        List<LatLng> mapPoints = new DatabaseHandler(this).getRecodedLine(trip.getBookingNo());
-        int size = mapPoints.size();
+        DatabaseHandler db =new DatabaseHandler(this);
+        List<LatLng> points = db.getRecodedLine(trip.getBookingNo());
+        List<LatLng> way_points = PolyUtil.simplify(points, 1);
+        db.close();
+        int size = way_points.size();
         String count = String.valueOf(size);
+        DecimalFormat form = new DecimalFormat("0.00");
 
         if (size > 9) {
 
-            for (int i = 1; i <= 4; i++) {
-                int value = 5 / i;
+            for (int i = 1; i <= 10; i++) {
+                float value = 10f / i;
+                value = Float.parseFloat(form.format(value));
                 int index = Math.round(size / value);
                 if (index == size) {
                     index = index - 1;
                 }
 
-                LatLng latLng = mapPoints.get(index);
+                LatLng latLng = way_points.get(index);
                 List<Address> addresses = geocoder.getFromLocation(latLng.latitude, latLng.longitude, 1);
                 String address = addresses.get(0).getAddressLine(0).replaceAll(",", "");
                 if (i == 1) {
@@ -988,13 +929,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
         service.endTheTrip(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
-                if (response.isSuccessful() && response != null
-                        && response.body() != null
-                        && response.body().getBody() != null
-                        && response.body().getBody().getEndTripReadingResponse() != null
-                        && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult() != null
-                        && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus() != null
-                        && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus().equalsIgnoreCase("SUCCESS")) {
+                if (response.isSuccessful() && response != null && response.body() != null && response.body().getBody() != null && response.body().getBody().getEndTripReadingResponse() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus().equalsIgnoreCase("SUCCESS")) {
 
                     new DatabaseHandler(LocationUpdatesService.this).deleteEndTrip(trip.getBookingNo());
                     new DatabaseHandler(LocationUpdatesService.this).deleteRecordedPath(trip.getBookingNo());
@@ -1030,25 +965,14 @@ public class LocationUpdatesService extends Service implements LocationListener 
     private void sendSignature(EndTrip trip) throws Exception {
         SoapEnvelop envelop = new SoapEnvelop();
         SoapBody body = new SoapBody();
-        body.setCustomerSignature(new CustomerSignature()
-                .setBookingNumber(trip.getBookingNo())
-                .setToken(trip.getToken())
-                .setRating("3")
-                .setImage(trip.getImage())
-        );
+        body.setCustomerSignature(new CustomerSignature().setBookingNumber(trip.getBookingNo()).setToken(trip.getToken()).setRating("3").setImage(trip.getImage()));
         envelop.setBody(body);
         ClientService service = ClientConnection.getInstance().createService();
         service.requestCustomerSign(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
 
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
-                if (response.isSuccessful() && response != null
-                        && response.body() != null
-                        && response.body().getBody() != null
-                        && response.body().getBody().getSignatureUploadData() != null
-                        && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData() != null
-                        && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData().getStatus() != null
-                        && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData().getStatus().equalsIgnoreCase("SUCCESS")) {
+                if (response.isSuccessful() && response != null && response.body() != null && response.body().getBody() != null && response.body().getBody().getSignatureUploadData() != null && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData() != null && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData().getStatus() != null && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData().getStatus().equalsIgnoreCase("SUCCESS")) {
 
                 } else {
                     try {
@@ -1073,8 +997,6 @@ public class LocationUpdatesService extends Service implements LocationListener 
 
     }
 
-    private int k = 0;
-
     private void sendLatLon(String bookingId) throws Exception {
         Log.e(TAG, "End trip service called");
         String token = SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getString(SPreferenceKey.TOKEN);
@@ -1087,13 +1009,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
         service.latLon(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
-                if (response.isSuccessful() && response != null
-                        && response.body() != null
-                        && response.body().getBody() != null
-                        && response.body().getBody().getSaveLatLonArrayResponse() != null
-                        && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult() != null
-                        && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult().getStatus() != null
-                        && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult().getStatus().equalsIgnoreCase("SUCCESS")) {
+                if (response.isSuccessful() && response != null && response.body() != null && response.body().getBody() != null && response.body().getBody().getSaveLatLonArrayResponse() != null && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult() != null && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult().getStatus() != null && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult().getStatus().equalsIgnoreCase("SUCCESS")) {
                     new DatabaseHandler(LocationUpdatesService.this).deleteLatLon(bookingId);
                 } else if (k <= 10) {
                     k++;
@@ -1150,5 +1066,15 @@ public class LocationUpdatesService extends Service implements LocationListener 
 
             }
         });
+    }
+
+    /**
+     * Class used for the client Binder.  Since this service runs in the same process as its
+     * clients, we don't need to deal with IPC.
+     */
+    public class LocalBinder extends Binder {
+        public LocationUpdatesService getService() {
+            return LocationUpdatesService.this;
+        }
     }
 }

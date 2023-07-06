@@ -52,7 +52,7 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
     /**
      * DATABASE VERSION
      */
-    private static final int DATABASE_VERSION = 14;
+    private static final int DATABASE_VERSION = 15;
     /**
      * DATABASE NAME
      */
@@ -121,6 +121,8 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
     private static final String KEY_LOG = "log";
     private static final String KEY_RUNNING_DETAILS = "running_details";
     private static final String KEY_SIGNATURE = "signature";
+    private static final String KEY_IS_LAT_LONG = "is_lat_long";
+    private static final String KEY_IS_RUNNING_DETAILS_REQUIRED = "is_running_details_required";
 
 
 //    Create Table Operation For Block User
@@ -158,7 +160,9 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
             + KEY_S_OTP + " TEXT,"
             + KEY_E_OTP + " TEXT,"
             + KEY_CALL + " TEXT,"
-            + KEY_SIGNATURE + " TEXT)";
+            + KEY_SIGNATURE + " TEXT,"
+            + KEY_IS_RUNNING_DETAILS_REQUIRED + " TEXT,"
+            + KEY_IS_LAT_LONG + " TEXT)";
 
 
     private String CREATE_TABLE_ASSIGN_DUTIES = "CREATE TABLE " + TABLE_ALLOTED_DUTIES + " ("
@@ -439,6 +443,8 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
         values.put(KEY_E_OTP, duty.getEndOtp());
         values.put(KEY_CALL, duty.getCallButton());
         values.put(KEY_SIGNATURE, duty.signature());
+        values.put(KEY_IS_RUNNING_DETAILS_REQUIRED, duty.getIsRunningDetailsRequired());
+        values.put(KEY_IS_LAT_LONG, duty.getLatLonRequired());
         db.insertWithOnConflict(TABLE_DUTIES, null, values, SQLiteDatabase.CONFLICT_REPLACE);
         db.close();
         return true;
@@ -535,6 +541,8 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
                 duty.setEndOtp(cursor.getString(30));
                 duty.setCallButton(cursor.getString(31));
                 duty.setSignature(cursor.getString(32));
+                duty.setIsRunningDetailsRequired(cursor.getString(33));
+                duty.setLatLonRequired(cursor.getString(34));
             } while (cursor.moveToNext());
         }
         cursor.getCount();

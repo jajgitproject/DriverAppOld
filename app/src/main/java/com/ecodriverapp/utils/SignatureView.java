@@ -5,15 +5,19 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.TypedArray;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.util.AttributeSet;
+import android.util.Base64;
 import android.view.MotionEvent;
 import android.view.View;
 
 import com.ecodriverapp.R;
+import com.ecodriverapp.sharedprefrences.SPreferenceKey;
+import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
 
 public class SignatureView extends View {
 
@@ -183,6 +187,7 @@ public class SignatureView extends View {
         if (bmp == null) {
             newBitmapCanvas(layoutLeft, layoutTop, layoutRight, layoutBottom);
         }
+        drawSign();
     }
 
     private void newBitmapCanvas(int left, int top, int right, int bottom) {
@@ -328,6 +333,19 @@ public class SignatureView extends View {
             paint.setStrokeWidth(strokeVal < MIN_PEN_SIZE ? MIN_PEN_SIZE : strokeVal);
             canvasBmp.drawPoint(x, y, paint);
         }
+    }
+
+    public void drawSign(){
+        String array=SharedPreferenceWriter.getInstance(context).getString(SPreferenceKey.SIGN);
+        if (array.trim().equals("")){
+            return;
+        }
+        clearCanvas();
+        byte[] byteArray= Base64.decode(array, Base64.DEFAULT);
+        Bitmap image= BitmapFactory.decodeByteArray(byteArray, 0, byteArray.length);
+        canvasBmp.drawBitmap(image,0,0, paint);
+        isSigned=true;
+        image.recycle();
     }
 
     private Point midPoint(Point p1, Point p2) {

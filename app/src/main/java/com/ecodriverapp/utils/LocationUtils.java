@@ -321,34 +321,6 @@ public class LocationUtils implements GoogleApiClient.ConnectionCallbacks, Googl
         });
     }
 
-    private static boolean isInterval(Context context) {
-
-        if (System.currentTimeMillis() - SharedPreferenceWriter.getInstance(context).getLong(SPreferenceKey.INTERVAL) >= 900000) {
-            Log.e("isInterval", "True");
-            return true;
-        } else {
-            return false;
-        }
-
-    }
-
-    private static boolean isSpeed(Location location){
-        double speed=location.getSpeed()*3.6;
-        return speed<3;
-    }
-
-    public static boolean isAddressable(Location location, Context context) {
-        boolean travelled=SharedPreferenceWriter.getInstance(context).getBoolean(SPreferenceKey.TRAVELLED);
-        if (ClientConnection.getInstance().isNetworkAvailable(context) && isSpeed(location) && isInterval(context) && travelled) {
-            SharedPreferenceWriter.getInstance(context).writeBooleanValue(SPreferenceKey.TRAVELLED, false);
-            SharedPreferenceWriter.getInstance(context).writeLongValue(SPreferenceKey.INTERVAL, System.currentTimeMillis());
-            return true;
-        }else {
-            return false;
-        }
-
-    }
-
 
 
 }

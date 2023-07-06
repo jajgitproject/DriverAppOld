@@ -13,176 +13,33 @@ import java.io.Serializable;
 @Root(name = "Duty", strict = false)
 public class Duty implements Serializable {
 
+    public int meterReading;
+    public int distance;
     @Element(name = "Booking_number", required = false)
     private String Booking_number;
-
-    public String getStartOtp() {
-        if (startOtp == null) {
-            return "N/A";
-        }
-        return startOtp;
-    }
-
-    public boolean isStartOTP() {
-        return getStartOtp() != null && !getStartOtp().trim().equalsIgnoreCase("N/A") && getStartOtp().trim().length() == 6;
-    }
-
-    public boolean isEndOTP() {
-        return getEndOtp() != null && !getEndOtp().trim().equalsIgnoreCase("N/A") && getEndOtp().trim().length() == 6;
-    }
-
-    public void setStartOtp(String startOtp) {
-        this.startOtp = startOtp;
-    }
-
-    public String getEndOtp() {
-        if (endOtp == null) {
-            return "N/A";
-        }
-        return endOtp;
-    }
-
-    public void setEndOtp(String endOtp) {
-        this.endOtp = endOtp;
-    }
-
     @Element(name = "startOtp", required = false)
     private String startOtp;
-
     @Element(name = "endOtp", required = false)
     private String endOtp;
-
-    public Duty setSignature(String signature) {
-        this.signature = signature;
-        return this;
-    }
-
     @Element(name = "signature", required = false)
     private String signature;
-
-    public String getApp_Based() {
-        return app_Based;
-    }
-
-    public boolean isAppBased() {
-        return app_Based.equalsIgnoreCase("yes");
-    }
-
-    public void setApp_Based(String app_Based) {
-        this.app_Based = app_Based;
-    }
-
     @Element(name = "App_Based", required = false)
     private String app_Based;
-
-    public boolean isSelectable() {
-        return selectable;
-    }
-
-    public void setSelectable(boolean selectable) {
-        this.selectable = selectable;
-    }
-
+    @Element(name = "isLatLonRequired", required = false)
+    private String isLatLonRequired;
     private boolean selectable;
-
-    public String getGarageLat() {
-        return garageLat;
-    }
-
-    public void setGarageLat(String garageLat) {
-        this.garageLat = garageLat;
-    }
-
     @Element(name = "Garage_Lat", required = false)
     private String garageLat;
-
-    public String getGarageLon() {
-        return garageLon;
-    }
-
-    public int getMeterReading() {
-        return meterReading;
-    }
-
-    public void setMeterReading(int meterReading) {
-        this.meterReading = meterReading;
-    }
-
-    public int meterReading;
-
-    public int getDistance() {
-        return distance;
-    }
-
-    public void setDistance(int distance) {
-        this.distance = distance;
-    }
-
-    public int distance;
-
-    public void setGarageLon(String garageLon) {
-        this.garageLon = garageLon;
-    }
-
     @Element(name = "Garage_Lon", required = false)
     private String garageLon;
-
-    public String getLocatiot_out_time() {
-        return Locatiot_out_time;
-    }
-
-    public void setLocatiot_out_time(String locatiot_out_time) {
-        if (locatiot_out_time == null) {
-            Locatiot_out_time = "N/A";
-            return;
-        }
-        Locatiot_out_time = locatiot_out_time;
-    }
-
     @Element(name = "Locatiot_out_time", required = false)
     private String Locatiot_out_time;
-
-    public String getTotal_HRS() {
-        return Total_HRS;
-    }
-
-    public void setTotal_HRS(String total_HRS) {
-        Total_HRS = total_HRS;
-    }
-
     @Element(name = "Total_HRS", required = false)
     private String Total_HRS;
-
-    public String getTotal_KM() {
-        return Total_KM;
-    }
-
-    public void setTotal_KM(String total_KM) {
-        Total_KM = total_KM;
-    }
-
     @Element(name = "Total_KM", required = false)
     private String Total_KM;
-
-    public String getInterStateTax() {
-        return InterStateTax;
-    }
-
-    public void setInterStateTax(String interStateTax) {
-        InterStateTax = interStateTax;
-    }
-
     @Element(name = "InterStateTax", required = false)
     private String InterStateTax;
-
-    public String getToll() {
-        return Toll;
-    }
-
-    public void setToll(String toll) {
-        Toll = toll;
-    }
-
     @Element(name = "Toll", required = false)
     private String Toll;
     @Element(name = "Guest_name", required = false)
@@ -223,14 +80,162 @@ public class Duty implements Serializable {
     private String booker_name;
     @Element(name = "Guest_mobile", required = false)
     private String Guest_mobile;
-
     @Element(name = "ds_no", required = false)
     private String ds_no;
+    @Element(name = "Callbutton", required = false)
+    private String callButton;
+    @Element(name = "Customer_type", required = false)
+    private String Customer_type;
+    @Element(name = "gtrack", required = false)
+    private String gTrack;
+    @Element(name = "isRunningDetailsRequired", required = false)
+    private String isRunningDetailsRequired;
+    private String location_distance;
+    private String final_distance;
+
+    public String getStartOtp() {
+        if (startOtp == null) {
+            return "N/A";
+        }
+        return startOtp;
+    }
+
+    public void setStartOtp(String startOtp) {
+        this.startOtp = startOtp;
+    }
+
+    public boolean isStartOTP() {
+        return getStartOtp() != null && !getStartOtp().trim().equalsIgnoreCase("N/A") && getStartOtp().trim().length() == 6;
+    }
+
+    public boolean isEndOTP() {
+        return getEndOtp() != null && !getEndOtp().trim().equalsIgnoreCase("N/A") && getEndOtp().trim().length() == 6;
+    }
+
+    public String getEndOtp() {
+        if (endOtp == null) {
+            return "N/A";
+        }
+        return endOtp;
+    }
+
+    public void setEndOtp(String endOtp) {
+        this.endOtp = endOtp;
+    }
+
+    public Duty setSignature(String signature) {
+        this.signature = signature;
+        return this;
+    }
+
+    public String getApp_Based() {
+        return app_Based;
+    }
+
+    public void setApp_Based(String app_Based) {
+        this.app_Based = app_Based;
+    }
+
+    public boolean isAppBased() {
+        return app_Based.equalsIgnoreCase("yes");
+    }
+
+    public String getLatLonRequired() {
+        return isLatLonRequired;
+    }
+
+    public void setLatLonRequired(String isLatLonRequired) {
+        this.isLatLonRequired = isLatLonRequired;
+    }
+
+    public boolean isSelectable() {
+        return selectable;
+    }
+
+    public void setSelectable(boolean selectable) {
+        this.selectable = selectable;
+    }
+
+    public String getGarageLat() {
+        return garageLat;
+    }
+
+    public void setGarageLat(String garageLat) {
+        this.garageLat = garageLat;
+    }
+
+    public String getGarageLon() {
+        return garageLon;
+    }
+
+    public void setGarageLon(String garageLon) {
+        this.garageLon = garageLon;
+    }
+
+    public int getMeterReading() {
+        return meterReading;
+    }
+
+    public void setMeterReading(int meterReading) {
+        this.meterReading = meterReading;
+    }
+
+    public int getDistance() {
+        return distance;
+    }
+
+    public void setDistance(int distance) {
+        this.distance = distance;
+    }
+
+    public String getLocatiot_out_time() {
+        return Locatiot_out_time;
+    }
+
+    public void setLocatiot_out_time(String locatiot_out_time) {
+        if (locatiot_out_time == null) {
+            Locatiot_out_time = "N/A";
+            return;
+        }
+        Locatiot_out_time = locatiot_out_time;
+    }
+
+    public String getTotal_HRS() {
+        return Total_HRS;
+    }
+
+    public void setTotal_HRS(String total_HRS) {
+        Total_HRS = total_HRS;
+    }
+
+    public String getTotal_KM() {
+        return Total_KM;
+    }
+
+    public void setTotal_KM(String total_KM) {
+        Total_KM = total_KM;
+    }
+
+    public String getInterStateTax() {
+        return InterStateTax;
+    }
+
+    public void setInterStateTax(String interStateTax) {
+        InterStateTax = interStateTax;
+    }
+
+    public String getToll() {
+        return Toll;
+    }
+
+    public void setToll(String toll) {
+        Toll = toll;
+    }
 
     public int isCallButton() {
-        if (callButton!=null && callButton.equalsIgnoreCase("Yes")){
+        if (callButton != null && callButton.equalsIgnoreCase("Yes")) {
             return View.VISIBLE;
-        }else {
+        } else {
             return View.GONE;
         }
 
@@ -245,34 +250,21 @@ public class Duty implements Serializable {
         return this;
     }
 
-    @Element(name = "Callbutton", required = false)
-    private String callButton;
-
     public String getCustomer_type() {
         return Customer_type;
-    }
-
-    public boolean isGarageCustomer(){
-        return Customer_type.equals("Garage To Garage");
     }
 
     public void setCustomer_type(String customer_type) {
         Customer_type = customer_type;
     }
 
-    @Element(name = "Customer_type", required = false)
-    private String Customer_type;
+    public boolean isGarageCustomer() {
+        return Customer_type.equals("Garage To Garage");
+    }
 
     public String getGTrack() {
         return gTrack;
     }
-
-    @Element(name = "gtrack", required = false)
-    private String gTrack;
-
-
-    private String location_distance;
-    private String final_distance;
 
     public String getBooking_Status() {
         return booking_Status;
@@ -458,11 +450,28 @@ public class Duty implements Serializable {
     public boolean noSignature() {
         return signature.equals("No");
     }
-    public String  signature() {
+
+    public String signature() {
         return signature;
     }
 
     public String getDsNo() {
         return ds_no;
+    }
+
+    public boolean isLatLongRequired() {
+        return isLatLonRequired.equals("Yes");
+    }
+
+
+    public String getIsRunningDetailsRequired() {
+        return isRunningDetailsRequired;
+    }
+    public boolean isRunningDetailsRequired() {
+        return isRunningDetailsRequired.equals("Yes");
+    }
+
+    public void setIsRunningDetailsRequired(String isRunningDetailsRequired) {
+        this.isRunningDetailsRequired = isRunningDetailsRequired;
     }
 }

@@ -404,6 +404,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
         SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.LNG, String.valueOf(myLocation.getLongitude()));
         SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.PATH_RECORDING, false);
         SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.TRACKING_STARTED, false);
+        SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.IS_LAT_LNG_REQUIRED, false);
         ProgressHUD.cancelDialog();
         FragmentManager fm = requireActivity().getSupportFragmentManager();
         FragmentTransaction ft = fm.beginTransaction();

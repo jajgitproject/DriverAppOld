@@ -50,4 +50,8 @@ public class SPreferenceKey {
     public static final String END_TRIP_TIME= "end_trip_time";
     public static final String SKIP= "skip";
     public static final String TIMER = "timer";
+    public static final String IS_TRIP_RUNNING = "is_trip_running";
+    public static final String SIGN = "sign";
+    public static final String IS_LAT_LNG_REQUIRED = "is_lat_long";
+    public static final String IS_RUNNING_DETAILS_REQUIRED = "is_running_details_required";
 }
