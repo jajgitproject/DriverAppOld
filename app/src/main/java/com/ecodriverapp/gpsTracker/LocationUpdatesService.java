@@ -63,6 +63,7 @@ import com.ecodriverapp.response.Duty;
 import com.ecodriverapp.response.SoapResponseEnvelope;
 import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
+import com.ecodriverapp.utils.LocationUtils;
 import com.ecodriverapp.utils.ServiceDriverBehaviour;
 import com.ecodriverapp.utils.ServiceGeoFence;
 import com.google.android.gms.location.FusedLocationProviderClient;
@@ -88,9 +89,14 @@ import java.text.DateFormat;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.TimeZone;
 
 import retrofit2.Call;
@@ -711,7 +717,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
                 SharedPreferenceWriter.getInstance(this).writeBooleanValue(SPreferenceKey.TRAVELLED, true);
             }
             DatabaseHandler d = new DatabaseHandler(this);
-            d.tempRecordPath(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.BOOKING_ID), location.getLatitude(), location.getLongitude(), "0");
+            d.tempRecordPath(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.BOOKING_ID), location.getLatitude(), location.getLongitude(), System.currentTimeMillis());
             d.close();
             Log.e(TAG, "Inserted location" + location.getLatitude() + "," + location.getLongitude() + " " + date);
         }
@@ -810,38 +816,64 @@ public class LocationUpdatesService extends Service implements LocationListener 
         Geocoder geocoder = new Geocoder(this);
         StringBuilder running_details = new StringBuilder();
         DatabaseHandler db =new DatabaseHandler(this);
-        List<LatLng> points = db.getRecodedLine(trip.getBookingNo());
-        List<LatLng> way_points = PolyUtil.simplify(points, 1);
+        List<Location> way_points = db.getRecodedWayPoints(trip.getBookingNo());
+        way_points.addAll(LocationUtils.added_stop_points);
+        Set<Location> locationSet = new HashSet<>(way_points);
+        way_points.clear();
+        way_points.addAll(locationSet);
+        Collections.sort(way_points, new Comparator<Location>() {
+            @Override
+            public int compare(Location o1, Location o2) {
+                return (int) (o1.getTime()-o2.getTime());
+            }
+        });
+        Iterator<Location> itr = way_points.iterator();
+        List<LatLng> filteredWaypoints = new ArrayList<>();
+        while(itr.hasNext()) {
+            Location element = itr.next();
+            filteredWaypoints.add(new LatLng(element.getLatitude(),element.getLongitude()));
+        }
+        filteredWaypoints= PolyUtil.simplify(filteredWaypoints,1);
+
+        List<LatLng> stops = new ArrayList<>();
+
         db.close();
-        int size = way_points.size();
+        int size = filteredWaypoints.size();
         String count = String.valueOf(size);
-        DecimalFormat form = new DecimalFormat("0.00");
 
-        if (size > 9) {
+        if (size > 15) {
 
-            for (int i = 1; i <= 10; i++) {
-                float value = 10f / i;
-                value = Float.parseFloat(form.format(value));
+            for (int i = 2; i <= 15; i++) {
+                float value = 17f / i;
                 int index = Math.round(size / value);
                 if (index == size) {
                     index = index - 1;
                 }
 
-                LatLng latLng = way_points.get(index);
-                List<Address> addresses = geocoder.getFromLocation(latLng.latitude, latLng.longitude, 1);
-                String address = addresses.get(0).getAddressLine(0).replaceAll(",", "");
-                if (i == 1) {
-                    running_details = new StringBuilder(address);
-                } else {
-                    running_details.append(",\n").append(address);
-                }
-
+                stops.add( filteredWaypoints.get(index));
             }
-            getDistance(trip, running_details.toString(), count);
         } else {
-            getDistance(trip, "", count);
+            stops.addAll(filteredWaypoints);
         }
 
+
+        for (int i = 1; i <= (stops.size()-1); i++) {
+            LatLng stop =stops.get(i);
+            String address;
+            List<Address> addresses = geocoder.getFromLocation(stop.latitude, stop.longitude, 1);
+            if (addresses.size()>0){
+                 address= addresses.get(0).getAddressLine(0).replaceAll(",", "");
+            }else {
+                address=LocationUtils.getAddress(stop);
+            }
+
+            if (i == 1) {
+                running_details = new StringBuilder(address);
+            } else {
+                running_details.append(",\n").append(address);
+            }
+        }
+        getDistance(trip, running_details.toString(), count);
     }
 
     private void getDistance(EndTrip trip, String running_details, String data_count) {

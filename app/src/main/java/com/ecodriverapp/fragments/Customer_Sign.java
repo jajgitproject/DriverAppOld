@@ -38,6 +38,7 @@ import com.ecodriverapp.response.Duty;
 import com.ecodriverapp.response.SoapResponseEnvelope;
 import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
+import com.ecodriverapp.utils.LocationUtils;
 import com.ecodriverapp.utils.ProgressHUD;
 import com.ecodriverapp.utils.SignatureView;
 import com.ecodriverapp.utils.UploadImage;

@@ -2,6 +2,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     tools:context="com.ecodriverapp.fragments.ClientLocation">
 
 
@@ -28,7 +29,12 @@
             class="com.google.android.gms.maps.SupportMapFragment"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_above="@+id/txt_destination"/>
+            android:layout_above="@+id/notification_ok"/>
+        <com.ecodriverapp.utils.SlideToActView
+            android:id="@+id/add_stop"
+            style="@style/SlideToActView.button"
+            android:layout_above="@+id/txt_destination"
+            app:text="@string/add_stop" />
 
         <TextView
             android:id="@+id/txt_destination"

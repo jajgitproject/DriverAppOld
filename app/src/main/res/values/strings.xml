@@ -199,6 +199,7 @@
     <string name="guest_mobile">Guest Mobile</string>
     <string name="submit_pending_duties">Submit pending duties</string>
     <string name="accepted_bookings">Accepted Bookings</string>
+    <string name="add_stop">Add a stop</string>
 
 
 </resources>
