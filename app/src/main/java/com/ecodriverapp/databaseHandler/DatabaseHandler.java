@@ -10,8 +10,10 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.location.Location;
+import android.location.LocationManager;
 import android.util.Log;
 
+import com.ecodriverapp.gpsTracker.LocationService;
 import com.ecodriverapp.models.NotificationBean;
 import com.ecodriverapp.request.EndTrip;
 import com.ecodriverapp.request.LatLon;
@@ -20,12 +22,14 @@ import com.ecodriverapp.request.SoapRequestData;
 import com.ecodriverapp.response.Duty;
 import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
+import com.ecodriverapp.utils.LocationUtils;
 import com.google.android.gms.maps.model.LatLng;
 
 import org.simpleframework.xml.Element;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
+import java.util.Locale;
 
 
 public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener {
@@ -1001,12 +1005,12 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
     }
 
 
-    public synchronized void tempRecordPath(String booking_id, double lat, double lon, String time) {
+    public synchronized void tempRecordPath(String booking_id, double lat, double lon, long time) {
         TripLocation location = getLastLocation(booking_id);
         double d = getDistanceBetween(location.getLatitude(), location.getLongitude(), lat, lon);
         double newDistance = d + location.getDistance();
         updateTripDistance(newDistance, booking_id, lat, lon);
-        recordPath(booking_id, lat, lon, time);
+        recordPath(booking_id, lat, lon, String.valueOf(time));
     }
 
     @Override
@@ -1016,7 +1020,7 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
         values.put(KEY_BOOKING_NO, booking_id);
         values.put(KEY_SERVICE_LOCATION_LAT, lat);
         values.put(KEY_SERVICE_LOCATION_LONG, lon);
-        values.put(KEY_TIME, 0);
+        values.put(KEY_TIME, Long.parseLong(time));
         long i = db.insertWithOnConflict(TABLE_PATH_RECORDER, null, values, SQLiteDatabase.CONFLICT_REPLACE);
         db.close();
         Log.e("New entry", "" + i);
@@ -1072,6 +1076,28 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
             do {
                 LatLng latLng = new LatLng(cursor.getDouble(2), cursor.getDouble(3));
                 path_data.add(latLng);
+            } while (cursor.moveToNext());
+        }
+        cursor.getCount();
+        cursor.close();
+        db.close();
+        return path_data;
+    }
+
+
+    public ArrayList<Location> getRecodedWayPoints(String booking_id) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        ArrayList<Location> path_data = new ArrayList<>();
+        String selectQuery = "SELECT  * FROM " + TABLE_PATH_RECORDER + " WHERE " + KEY_BOOKING_NO + " = '" + booking_id + "'";
+
+        Cursor cursor = db.rawQuery(selectQuery, null);
+        if (cursor.moveToFirst()) {
+            do {
+                Location location= new Location(LocationManager.KEY_LOCATIONS);
+                location.setLatitude(cursor.getDouble(2));
+                location.setLongitude(cursor.getDouble(3));
+                location.setTime(cursor.getLong(4));
+                path_data.add(location);
             } while (cursor.moveToNext());
         }
         cursor.getCount();

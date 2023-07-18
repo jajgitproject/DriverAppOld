@@ -19,6 +19,7 @@ import com.ecodriverapp.BuildConfig;
 import com.ecodriverapp.R;
 import com.ecodriverapp.network.ClientConnection;
 import com.ecodriverapp.request.EndTrip;
+import com.ecodriverapp.request.LatLon;
 import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
 import com.google.android.gms.common.ConnectionResult;
@@ -33,6 +34,8 @@ import com.google.android.gms.location.LocationSettingsRequest;
 import com.google.android.gms.location.LocationSettingsResult;
 import com.google.android.gms.location.LocationSettingsStates;
 import com.google.android.gms.location.LocationSettingsStatusCodes;
+import com.google.android.gms.maps.model.LatLng;
+import com.google.maps.android.PolyUtil;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -45,6 +48,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 import static com.ecodriverapp.activity.Home.REQUEST_CHECK_SETTINGS;
 import static com.ecodriverapp.gpsTracker.LocationUpdatesService.ACTION_BROADCAST;
@@ -64,7 +69,9 @@ public class LocationUtils implements GoogleApiClient.ConnectionCallbacks, Googl
     private Location location;
     private Location old_location;
     private BufferedReader br;
+    private static BufferedReader bufferedReader;
     public static long milis;
+    public static List<Location> added_stop_points = new ArrayList<>();
 
     public LocationUtils(Context context, Activity activity) {
         if (mLocationRequest == null) {
@@ -283,6 +290,97 @@ public class LocationUtils implements GoogleApiClient.ConnectionCallbacks, Googl
 
     }
 
+    public static String getAddress(LatLng latLng) {
+
+        final String[] parsedDistance = new String[1];
+
+
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+
+                    URL url = new URL("https://maps.googleapis.com/maps/api/geocode/json?latlng="
+                            + latLng.latitude
+                            + ","
+                            + latLng.longitude
+                            + "&sensor=true&key=" + BuildConfig.MAP_KEY);
+                    final HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("POST");
+
+                    try {
+
+                        bufferedReader = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
+//                    InputStream in = new BufferedInputStream(conn.getInputStream());
+
+                    } catch (UnknownHostException exception) {
+
+                        parsedDistance[0] = "0";
+                    }
+                    String result = "";
+
+
+                    String str;
+                    if (bufferedReader != null) {
+
+                        while ((str = bufferedReader.readLine()) != null) {
+                            result += str;
+                        }
+                    }
+//                    response = IOUtils.toString(in, "UTF-8");
+//                    response = result;
+
+                    JSONObject jObject = new JSONObject(result);
+                    if (jObject.getString("status").equalsIgnoreCase("OK")) {
+                        JSONArray resultArr = jObject.getJSONArray("results");
+                        JSONObject addrObj = resultArr.getJSONObject(0);
+                        JSONArray addrArr = addrObj.getJSONArray("address_components");
+
+                        String premise = "";
+                        String sublocality = "";
+                        String sublocality_level_1 = "";
+                        String locality = "";
+
+                        try {
+                            premise = addrArr.getJSONObject(0).getString(
+                                    "short_name");
+                            sublocality = addrArr.getJSONObject(1).getString(
+                                    "short_name");
+                            sublocality_level_1 = addrArr.getJSONObject(2)
+                                    .getString("short_name");
+                            locality = addrArr.getJSONObject(3).getString(
+                                    "short_name");
+                        } catch (Exception e1) {
+                            parsedDistance[0] = "0";
+                        }
+
+                        parsedDistance[0] = addrObj.getString("formatted_address");
+                    } else {
+                        parsedDistance[0] = "0";
+                    }
+
+                } catch (IOException | JSONException e) {
+                    parsedDistance[0] = "0";
+                }
+            }
+        });
+        thread.start();
+        try {
+            thread.join();
+        } catch (InterruptedException e) {
+            parsedDistance[0] = "0";
+        }
+
+        if (parsedDistance[0] != null && !parsedDistance[0].trim().equalsIgnoreCase("")) {
+            Log.e("ADDRESS", parsedDistance[0]);
+            return parsedDistance[0];
+        } else {
+            Log.e("ADDRESS", "NOT FOUND");
+            return "0";
+        }
+
+    }
+
 
 
 
@@ -319,6 +417,12 @@ public class LocationUtils implements GoogleApiClient.ConnectionCallbacks, Googl
                 }
             }
         });
+    }
+
+    public static void addStop(Location location) {
+
+        added_stop_points.add(location);
+
     }
 
 

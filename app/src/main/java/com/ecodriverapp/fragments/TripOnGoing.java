@@ -35,6 +35,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.ecodriverapp.R;
+import com.ecodriverapp.activity.Home;
 import com.ecodriverapp.callbacks.HomeTitleChangeListener;
 import com.ecodriverapp.callbacks.MyLocationListener;
 import com.ecodriverapp.databaseHandler.DatabaseHandler;
@@ -48,7 +49,9 @@ import com.ecodriverapp.response.SoapResponseEnvelope;
 import com.ecodriverapp.response.SoapResponseResult;
 import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
+import com.ecodriverapp.utils.LocationUtils;
 import com.ecodriverapp.utils.ProgressHUD;
+import com.ecodriverapp.utils.SlideToActView;
 import com.ecodriverapp.utils.TimePickerDialogs;
 import com.ecodriverapp.utils.UploadImage;
 import com.google.android.gms.maps.CameraUpdateFactory;
@@ -246,6 +249,16 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
             @Override
             public void onClick(View view) {
                 datePicker();
+            }
+        });
+
+        ((SlideToActView) view.findViewById(R.id.add_stop)).setOnSlideCompleteListener(new SlideToActView.OnSlideCompleteListener() {
+            @Override
+            public void onSlideComplete(@NonNull SlideToActView view) {
+                ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, true).show();
+                LocationUtils.addStop(myLocation);
+                ProgressHUD.cancelDialog();
+                view.resetSlider();
             }
         });
 
@@ -614,6 +627,9 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
     public void onMapLoaded() {
         map_loaded = true;
     }
+
+
+
 
 
 }
