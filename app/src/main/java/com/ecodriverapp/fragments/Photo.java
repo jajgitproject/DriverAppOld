@@ -44,6 +44,7 @@ import com.ecodriverapp.utils.UploadImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -312,7 +313,7 @@ public class Photo extends Fragment implements View.OnClickListener {
         body.setSkip_Photo(data);
         envelop.setBody(body);
 
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestSkipPhoto(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -479,7 +480,7 @@ public class Photo extends Fragment implements View.OnClickListener {
         body.setImageUploadData(data);
         envelop.setBody(body);
 
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         Call<SoapResponseEnvelope> call = service.requestUploadPhoto(envelop);
         call.enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
@@ -543,7 +544,7 @@ public class Photo extends Fragment implements View.OnClickListener {
         body.setImageUploadData(data);
         envelop.setBody(body);
 
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         Call<SoapResponseEnvelope> call = service.requestUploadPhoto(envelop);
         call.enqueue(new Callback<SoapResponseEnvelope>() {
             @Override

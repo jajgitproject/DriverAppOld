@@ -37,6 +37,7 @@ import com.ecodriverapp.utils.TimePickerDialogs;
 
 import java.util.Calendar;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Response;
 
@@ -209,7 +210,7 @@ public class TNC extends Fragment {
         body.setUpdatePickup(data);
 
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         Call<SoapResponseEnvelope> call = service.requestUpdateTimeTNC(envelope);

@@ -239,7 +239,7 @@ public class LocationService extends Service implements
 //
 //        if (clientService == null) {
 //            try {
-//                clientService = ClientConnection.getInstance().createService();
+//                clientService = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 //            } catch (Exception e) {
 //                sendNotification("Client Service Exception");
 //                wl.release();

@@ -54,7 +54,7 @@ public class UploadLocationThread extends HandlerThread {
     private void uploadLocationService(SoapRequestData data) {
 //        if (service == null) {
 //            try {
-//                service = ClientConnection.getInstance().createService();
+//                service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 //            } catch (Exception e) {
 //                e.printStackTrace();
 //            }

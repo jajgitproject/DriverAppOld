@@ -43,13 +43,13 @@ public class ClientConnection {
 
 
 
-    public ClientService createService() throws Exception {
+    public ClientService createService(HttpLoggingInterceptor.Level level) throws Exception {
 
-        if (clientService == null) {
+        if (clientService == null ||  level== HttpLoggingInterceptor.Level.BODY) {
 
             HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
             // set your desired log level
-            logging.setLevel(HttpLoggingInterceptor.Level.BODY);
+            logging.setLevel(level);
 
             Strategy strategy = new AnnotationStrategy();
 

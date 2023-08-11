@@ -61,6 +61,7 @@ import com.ecodriverapp.callbacks.UploadResponseListener;
 import com.ecodriverapp.databaseHandler.DatabaseHandler;
 import com.ecodriverapp.fab.FloatingActionMenu;
 import com.ecodriverapp.fragments.ClientLocation;
+import com.ecodriverapp.fragments.Customer_Sign;
 import com.ecodriverapp.fragments.HomeMainFragment;
 import com.ecodriverapp.fragments.NoShow;
 import com.ecodriverapp.fragments.PendingFragment;
@@ -88,10 +89,12 @@ import com.ecodriverapp.utils.TripStatus;
 import com.ecodriverapp.utils.UploadImage;
 import com.ecodriverapp.utils.UploadLocationThread;
 import com.google.android.material.navigation.NavigationView;
+import com.google.firebase.analytics.FirebaseAnalytics;
 
 import java.util.List;
 import java.util.Objects;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -235,16 +238,13 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         boolean VOID = SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.VOID);
 
 
-        try {
-            fragment = (Fragment) Class.forName("com.ecodriverapp.fragments." + writer.getString(SPreferenceKey.FRAGMENT)).newInstance();
-        } catch (ClassNotFoundException e) {
-            e.printStackTrace();
-        } catch (IllegalAccessException e) {
-            e.printStackTrace();
-        } catch (InstantiationException e) {
-            e.printStackTrace();
+        if( !writer.getString(SPreferenceKey.FRAGMENT).equals("")) {
+            try {
+                fragment = (Fragment) Class.forName("com.ecodriverapp.fragments." + writer.getString(SPreferenceKey.FRAGMENT)).newInstance();
+            } catch (ClassNotFoundException | InstantiationException | IllegalAccessException e) {
+                e.printStackTrace();
+            }
         }
-
 
         startDutyStatusThread();
         if (location_out && !VOID) {
@@ -761,11 +761,11 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         body.setDriverStatusData(data);
         envelop.setBody(body);
 
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestDriverStatus(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
-                if (response.isSuccessful() && response.body().getBody().getDriverStatusData().getDriverStatusResultData().getRequestkey().equalsIgnoreCase("Update_Driver_Status")) {
+                if (response.isSuccessful() && response.body()!=null &&  response.body().getBody() !=null &&response.body().getBody().getDriverStatusData()!=null && response.body().getBody().getDriverStatusData().getDriverStatusResultData().getRequestkey().equalsIgnoreCase("Update_Driver_Status")) {
                     SharedPreferenceWriter.getInstance(Home.this).writeStringValue(SPreferenceKey.DRIVERSTATUS, "OFF DUTY");
                     try {
                         serviceLogout();
@@ -796,7 +796,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         data.setToken(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.TOKEN));
         body.setLogOutData(data);
         envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestLogout(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -900,7 +900,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         body.setLocationOutData(data);
         envelop.setBody(body);
 
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestLocationOut(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -935,7 +935,12 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
                     call_menu.findItem(R.id.extras).setVisible(false);
                     findViewById(R.id.call_fab_menu).setVisibility(d.isCallButton());
                     Toast.makeText(Home.this, response.body().getBody().getUpdateLocationOutStatusResponseData().getUpdateLocationOutStatusResultData().getMessage(), Toast.LENGTH_SHORT).show();
-
+                    FirebaseAnalytics mFirebaseAnalytics = FirebaseAnalytics.getInstance(Home.this);
+                    Bundle fBundle = new Bundle();
+                    fBundle.putString(FirebaseAnalytics.Param.ITEM_ID, "locationOut");
+                    fBundle.putString(FirebaseAnalytics.Param.ITEM_NAME, booking_id);
+                    fBundle.putString(FirebaseAnalytics.Param.CONTENT_TYPE, "text");
+                    mFirebaseAnalytics.logEvent(FirebaseAnalytics.Event.SELECT_CONTENT, fBundle);
                     try {
                         callGTrackService(booking_id);
                     } catch (Exception e) {
@@ -1002,7 +1007,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
 
     @Override
     protected void onResume() {
-        locationUtils = new LocationUtils(this, this);
+        locationUtils = new LocationUtils(this);
 
         LocalBroadcastManager.getInstance(this).registerReceiver(myReceiver, new IntentFilter(ACTION_BROADCAST));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -1219,7 +1224,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         data.setCamera_status(status);
         body.setRequestCameraProblem(data);
         envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestCameraProblem(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -1307,7 +1312,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         data.setCall_status("Call Me");
         body.setCallMe(data);
         envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestCallME(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -1343,7 +1348,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
 //        data.setCall_status("Call Me");
         body.setRefreshLogin(data);
         envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.refreshLogin(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -1445,7 +1450,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         data.setHomeLocation(address);
         body.setSaveHomeRequest(data);
         envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestHomeLocation(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -1498,6 +1503,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         SharedPreferenceWriter.getInstance(this).writeStringValue(SPreferenceKey.BOOKING_ID, "");
         DatabaseHandler db = new DatabaseHandler(this);
         db.deleteRecordedPath(bookingId);
+        db.deleteStops(bookingId);
         db.deleteDuty(bookingId);
         db.close();
         bookingId = null;
@@ -1524,7 +1530,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         data.setTripstatus("LocationOut");
         body.setSendData(data);
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         service.gTrack(envelope).enqueue(new Callback<SoapResponseEnvelope>() {
@@ -1561,7 +1567,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         body.setBookingRequestData(data);
 
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         Call<SoapResponseEnvelope> call = service.requestBooking(envelope);

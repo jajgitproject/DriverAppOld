@@ -33,7 +33,9 @@ import com.ecodriverapp.response.SoapResponseEnvelope;
 import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
 import com.ecodriverapp.utils.ProgressHUD;
+import com.google.firebase.analytics.FirebaseAnalytics;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -68,13 +70,17 @@ public class Login extends AppCompatActivity implements View.OnClickListener {
     private boolean checkPermissions() {
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                requestPermissions(new String[]{Manifest.permission.INTERNET, Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.MANAGE_EXTERNAL_STORAGE, Manifest.permission.READ_PHONE_STATE, Manifest.permission.WAKE_LOCK, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.FOREGROUND_SERVICE}, PERMISSION_REQUEST_CODE);
+            }else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                requestPermissions(new String[]{Manifest.permission.INTERNET, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.MANAGE_EXTERNAL_STORAGE, Manifest.permission.READ_PHONE_STATE, Manifest.permission.WAKE_LOCK, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.FOREGROUND_SERVICE}, PERMISSION_REQUEST_CODE);
+            }else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 requestPermissions(new String[]{Manifest.permission.INTERNET, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.MANAGE_EXTERNAL_STORAGE, Manifest.permission.READ_PHONE_STATE, Manifest.permission.WAKE_LOCK, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.FOREGROUND_SERVICE}, PERMISSION_REQUEST_CODE);
             }else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 requestPermissions(new String[]{Manifest.permission.INTERNET, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_PHONE_STATE, Manifest.permission.WAKE_LOCK, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.FOREGROUND_SERVICE, Manifest.permission.ACCESS_BACKGROUND_LOCATION}, PERMISSION_REQUEST_CODE);
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                     requestPermissions(new String[]{Manifest.permission.INTERNET, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_PHONE_STATE, Manifest.permission.WAKE_LOCK, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.FOREGROUND_SERVICE}, PERMISSION_REQUEST_CODE);
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            } else {
                 requestPermissions(new String[]{Manifest.permission.INTERNET, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_PHONE_STATE, Manifest.permission.WAKE_LOCK, Manifest.permission.ACCESS_FINE_LOCATION}, PERMISSION_REQUEST_CODE);
             }
             return false;
@@ -195,7 +201,7 @@ public class Login extends AppCompatActivity implements View.OnClickListener {
         body.setData(data);
 
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         Call<SoapResponseEnvelope> call = service.requestLogin(envelope);
@@ -214,6 +220,14 @@ public class Login extends AppCompatActivity implements View.OnClickListener {
                         SharedPreferenceWriter.getInstance(Login.this).writeStringValue(SPreferenceKey.CABTYPE, response.body().getBody().getResponse().getResult().getCab_Type());
                         SharedPreferenceWriter.getInstance(Login.this).writeStringValue(SPreferenceKey.DRIVERNAME, response.body().getBody().getResponse().getResult().getDriver_Name());
                         SharedPreferenceWriter.getInstance(Login.this).writeStringValue(SPreferenceKey.DRIVERMOBILE, ((EditText) findViewById(R.id.edt_user_name)).getText().toString().trim());
+                        FirebaseAnalytics mFirebaseAnalytics = FirebaseAnalytics.getInstance(Login.this);
+                        Bundle fBundle = new Bundle();
+                        fBundle.putString(FirebaseAnalytics.Param.ITEM_ID, "login");
+                        fBundle.putString(FirebaseAnalytics.Param.ITEM_NAME, response.body().getBody().getResponse().getResult().getDriver_Name());
+                        fBundle.putString(FirebaseAnalytics.Param.CONTENT_TYPE, "text");
+                        mFirebaseAnalytics.logEvent(FirebaseAnalytics.Event.SELECT_CONTENT, fBundle);
+
+
                         Bundle bundle = new Bundle();
                         if (bean != null) {
                             bundle.putSerializable("driver_data", bean);
@@ -272,7 +286,7 @@ public class Login extends AppCompatActivity implements View.OnClickListener {
         body.setDriverStatusData(data);
         envelop.setBody(body);
 
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestDriverStatus(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {

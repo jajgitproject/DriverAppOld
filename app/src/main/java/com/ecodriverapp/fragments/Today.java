@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -146,13 +147,11 @@ public class Today extends Fragment implements View.OnLongClickListener {
         pager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
             @Override
             public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
-                Log.e("POSITION", "" + position);
 
             }
 
             @Override
             public void onPageSelected(int position) {
-                Log.e("onPageSelected", "" + position);
                 if(SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.LOCATION_OUT)){
                     Toast.makeText(getActivity(), "Please complete your current duty first.", Toast.LENGTH_SHORT).show();
                     tabs.getTabAt(1).select();
@@ -285,7 +284,7 @@ public class Today extends Fragment implements View.OnLongClickListener {
         body.setDriverStatusData(data);
         envelop.setBody(body);
 
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestDriverStatus(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -357,7 +356,7 @@ public class Today extends Fragment implements View.OnLongClickListener {
         body.setBookingRequestData(data);
 
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         Call<SoapResponseEnvelope> call = service.requestBooking(envelope);

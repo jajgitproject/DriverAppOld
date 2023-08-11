@@ -25,6 +25,7 @@ import com.ecodriverapp.R;
 import com.ecodriverapp.callbacks.HomeTitleChangeListener;
 import com.ecodriverapp.callbacks.MyLocationListener;
 import com.ecodriverapp.databaseHandler.DatabaseHandler;
+import com.ecodriverapp.gpsTracker.LocationUpdatesService;
 import com.ecodriverapp.network.ClientConnection;
 import com.ecodriverapp.network.ClientService;
 import com.ecodriverapp.request.SoapBody;
@@ -36,6 +37,7 @@ import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
 import com.ecodriverapp.utils.ProgressHUD;
 import com.ecodriverapp.utils.UploadImage;
+import com.google.firebase.analytics.FirebaseAnalytics;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -51,6 +53,7 @@ import java.util.Calendar;
 import java.util.Locale;
 import java.util.Objects;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -330,7 +333,7 @@ public class StartTrip extends Fragment implements View.OnClickListener, MyLocat
         body.setStartTripStatus(data);
         envelope.setBody(body);
 
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestStartTripStatus(envelope).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -359,10 +362,15 @@ public class StartTrip extends Fragment implements View.OnClickListener, MyLocat
                         }
                         new DatabaseHandler(getActivity()).updateMeterReading(meter_reading, booking_id);
                         new DatabaseHandler(getActivity()).insertTripData(0, booking_id, myLocation.getLatitude(), myLocation.getLongitude());
-                        Objects.requireNonNull(getActivity()).getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+                        getActivity().getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
                         transactFragment(TripOnGoing.newInstance(reading, booking_id));
                         new DatabaseHandler(getActivity()).deleteRecordedReach(booking_id);
-
+                        FirebaseAnalytics mFirebaseAnalytics = FirebaseAnalytics.getInstance(getActivity());
+                        Bundle fBundle = new Bundle();
+                        fBundle.putString(FirebaseAnalytics.Param.ITEM_ID, "startTrip");
+                        fBundle.putString(FirebaseAnalytics.Param.ITEM_NAME, booking_id);
+                        fBundle.putString(FirebaseAnalytics.Param.CONTENT_TYPE, "text");
+                        mFirebaseAnalytics.logEvent(FirebaseAnalytics.Event.SELECT_CONTENT, fBundle);
                         ProgressHUD.cancelDialog();
                     } else {
                         ProgressHUD.cancelDialog();
@@ -398,7 +406,7 @@ public class StartTrip extends Fragment implements View.OnClickListener, MyLocat
         data.setTripstatus(status);
         body.setSendData(data);
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         service.gTrack(envelope).enqueue(new Callback<SoapResponseEnvelope>() {

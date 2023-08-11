@@ -68,6 +68,7 @@ import com.google.android.material.navigation.NavigationView;
 import java.util.Calendar;
 import java.util.Objects;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -256,7 +257,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
             @Override
             public void onSlideComplete(@NonNull SlideToActView view) {
                 ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, true).show();
-                LocationUtils.addStop(myLocation);
+               new DatabaseHandler(getActivity()).recordStop(booking_id,myLocation);
                 ProgressHUD.cancelDialog();
                 view.resetSlider();
             }
@@ -594,7 +595,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
         data.setTime(time);
         body.setEtr(data);
         envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestETR(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {

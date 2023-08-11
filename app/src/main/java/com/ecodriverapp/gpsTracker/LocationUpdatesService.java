@@ -16,6 +16,8 @@
 
 package com.ecodriverapp.gpsTracker;
 
+import static com.ecodriverapp.utils.LocationUtils.STOP;
+
 import android.app.ActivityManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -74,6 +76,7 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
+import com.google.firebase.analytics.FirebaseAnalytics;
 import com.google.maps.android.PolyUtil;
 
 import org.json.JSONArray;
@@ -92,13 +95,17 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.stream.Collectors;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -445,7 +452,6 @@ public class LocationUpdatesService extends Service implements LocationListener 
     }
 
     private synchronized void onNewLocation(final Location location) {
-        Log.i(TAG, "New location: " + location);
 
         mLocation = location;
         if (SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.TRACKING_STARTED)) {
@@ -650,7 +656,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
             SoapEnvelop envelop = new SoapEnvelop();
             body.setMissing_data(data);
             envelop.setBody(body);
-            Call<SoapResponseEnvelope> call = ClientConnection.getInstance().createService().missingData(envelop);
+            Call<SoapResponseEnvelope> call = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE).missingData(envelop);
             call.enqueue(new Callback<SoapResponseEnvelope>() {
                 @Override
                 public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -717,7 +723,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
                 SharedPreferenceWriter.getInstance(this).writeBooleanValue(SPreferenceKey.TRAVELLED, true);
             }
             DatabaseHandler d = new DatabaseHandler(this);
-            d.tempRecordPath(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.BOOKING_ID), location.getLatitude(), location.getLongitude(), System.currentTimeMillis());
+            d.tempRecordPath(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.BOOKING_ID), location.getLatitude(), location.getLongitude(), location.getTime());
             d.close();
             Log.e(TAG, "Inserted location" + location.getLatitude() + "," + location.getLongitude() + " " + date);
         }
@@ -742,7 +748,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
         envelop.setBody(body);
 
 
-        Call<SoapResponseEnvelope> call = ClientConnection.getInstance().createService().requestAppLatLong(envelop);
+        Call<SoapResponseEnvelope> call = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE).requestAppLatLong(envelop);
         call.enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -813,66 +819,84 @@ public class LocationUpdatesService extends Service implements LocationListener 
     }
 
     private void getAddresses(EndTrip trip) throws IOException {
-        Geocoder geocoder = new Geocoder(this);
+        String isFromStop="";
         StringBuilder running_details = new StringBuilder();
         DatabaseHandler db =new DatabaseHandler(this);
         List<Location> way_points = db.getRecodedWayPoints(trip.getBookingNo());
-        way_points.addAll(LocationUtils.added_stop_points);
-        Set<Location> locationSet = new HashSet<>(way_points);
-        way_points.clear();
-        way_points.addAll(locationSet);
-        Collections.sort(way_points, new Comparator<Location>() {
-            @Override
-            public int compare(Location o1, Location o2) {
-                return (int) (o1.getTime()-o2.getTime());
-            }
-        });
-        Iterator<Location> itr = way_points.iterator();
-        List<LatLng> filteredWaypoints = new ArrayList<>();
-        while(itr.hasNext()) {
-            Location element = itr.next();
-            filteredWaypoints.add(new LatLng(element.getLatitude(),element.getLongitude()));
-        }
-        filteredWaypoints= PolyUtil.simplify(filteredWaypoints,1);
-
-        List<LatLng> stops = new ArrayList<>();
-
-        db.close();
-        int size = filteredWaypoints.size();
+        List<Location> stops = new ArrayList<>();
+        int size = way_points.size();
         String count = String.valueOf(size);
 
         if (size > 15) {
-
             for (int i = 2; i <= 15; i++) {
                 float value = 17f / i;
                 int index = Math.round(size / value);
                 if (index == size) {
                     index = index - 1;
                 }
-
-                stops.add( filteredWaypoints.get(index));
+                stops.add( way_points.get(index));
             }
         } else {
-            stops.addAll(filteredWaypoints);
+            stops.addAll(way_points);
         }
 
 
+        HashSet<Location> hashSet = new HashSet<>(stops);
+        stops.clear();
+        stops.addAll(hashSet);
+        List<Location> stopList = db.getStops(trip.getBookingNo());
+        stops.addAll(stopList);
+
+        Collections.sort(stops, new Comparator<Location>() {
+            @Override
+            public int compare(Location o1, Location o2) {
+                return (int) (o1.getTime()-o2.getTime());
+            }
+        });
+
+        Geocoder geocoder = new Geocoder(this);
+
         for (int i = 1; i <= (stops.size()-1); i++) {
-            LatLng stop =stops.get(i);
+            Location stop =stops.get(i);
             String address;
-            List<Address> addresses = geocoder.getFromLocation(stop.latitude, stop.longitude, 1);
-            if (addresses.size()>0){
+            String dateTime;
+            List<Address> addresses= new ArrayList<>();
+            try {
+                addresses = geocoder.getFromLocation(stop.getLatitude(), stop.getLongitude(), 1);
+            }catch (Exception e){
+                e.printStackTrace();
+            }
+            if (addresses!=null && addresses.size()>0){
                  address= addresses.get(0).getAddressLine(0).replaceAll(",", "");
             }else {
                 address=LocationUtils.getAddress(stop);
             }
 
+                if(stop.getProvider().equals(STOP)){
+                    isFromStop="*";
+                }else {
+                    isFromStop="";
+                }
+                dateTime=LocationUtils.getDateTime(stop.getTime());
+
+
+
+
             if (i == 1) {
-                running_details = new StringBuilder(address);
+                running_details = new StringBuilder(LocationUtils.getSymbol(i)+": "+dateTime+"- "+isFromStop+address);
             } else {
-                running_details.append(",\n").append(address);
+                running_details.append(",\n").append(LocationUtils.getSymbol(i)).append(": ").append(dateTime).append("- ").append(isFromStop).append(address);
+            }
+//            String marker_waypoint = "color:blue|label:"+ LocationUtils.getSymbol(i) +"|" + stop.getLatitude() + "," + stop.getLongitude();
+            String marker_stop = "color:yellow|label:"+ LocationUtils.getSymbol(i) +"|" + stop.getLatitude() + "," + stop.getLongitude();
+            String marker= isFromStop.equals("") ? "": marker_stop;
+            trip.setMap(trip.getMap()+"&markers=" +marker);
+
+            if (i>=62){
+                break;
             }
         }
+        db.close();
         getDistance(trip, running_details.toString(), count);
     }
 
@@ -957,15 +981,16 @@ public class LocationUpdatesService extends Service implements LocationListener 
         SoapBody body = new SoapBody();
         body.setEndTrip(trip);
         envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.BODY);
         service.endTheTrip(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
                 if (response.isSuccessful() && response != null && response.body() != null && response.body().getBody() != null && response.body().getBody().getEndTripReadingResponse() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus().equalsIgnoreCase("SUCCESS")) {
-
+//
                     new DatabaseHandler(LocationUpdatesService.this).deleteEndTrip(trip.getBookingNo());
                     new DatabaseHandler(LocationUpdatesService.this).deleteRecordedPath(trip.getBookingNo());
-
+                    new DatabaseHandler(LocationUpdatesService.this).deleteStops(trip.getBookingNo());
+//
                     endTripSending = false;
                     EndTrip trip1 = new DatabaseHandler(LocationUpdatesService.this).getEndTrip();
                     try {
@@ -978,6 +1003,12 @@ public class LocationUpdatesService extends Service implements LocationListener 
                     if (trip1.getBookingNo() == null && !SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getBoolean(SPreferenceKey.LOCATION_OUT)) {
                         removeLocationUpdates();
                     }
+                    FirebaseAnalytics mFirebaseAnalytics = FirebaseAnalytics.getInstance(LocationUpdatesService.this);
+                    Bundle fBundle = new Bundle();
+                    fBundle.putString(FirebaseAnalytics.Param.ITEM_ID, "endTrip");
+                    fBundle.putString(FirebaseAnalytics.Param.ITEM_NAME, trip.getBookingNo());
+                    fBundle.putString(FirebaseAnalytics.Param.CONTENT_TYPE, "text");
+                    mFirebaseAnalytics.logEvent(FirebaseAnalytics.Event.SELECT_CONTENT, fBundle);
 
                 } else {
                     endTripSending = false;
@@ -999,7 +1030,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
         SoapBody body = new SoapBody();
         body.setCustomerSignature(new CustomerSignature().setBookingNumber(trip.getBookingNo()).setToken(trip.getToken()).setRating("3").setImage(trip.getImage()));
         envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestCustomerSign(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
 
             @Override
@@ -1037,7 +1068,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
         SoapBody body = new SoapBody();
         body.setLatLonArray(latLon);
         envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.latLon(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -1082,7 +1113,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
         data.setTripstatus(getString(R.string.end_the_trip));
         body.setSendData(data);
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         service.gTrack(envelope).enqueue(new Callback<SoapResponseEnvelope>() {

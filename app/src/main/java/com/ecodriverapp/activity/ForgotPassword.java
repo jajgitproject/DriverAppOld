@@ -18,6 +18,7 @@ import com.ecodriverapp.request.SoapRequestData;
 import com.ecodriverapp.response.SoapResponseEnvelope;
 import com.ecodriverapp.utils.ProgressHUD;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -74,7 +75,7 @@ public class ForgotPassword extends AppCompatActivity {
         envelop.setBody(body);
 
 
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestForgetPassword(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {

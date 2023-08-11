@@ -1,7 +1,22 @@
 package com.ecodriverapp.sharedprefrences;
 
+import static com.ecodriverapp.utils.LocationUtils.STOP;
+
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.location.Location;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.reflect.TypeToken;
+
+import java.lang.reflect.Type;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedList;
+import java.util.List;
 
 public class SharedPreferenceWriter {
     private static Context context = null;
@@ -84,7 +99,7 @@ public class SharedPreferenceWriter {
 
     public long getLong(String key) {
 
-        return mPrefs.getLong(key, (long) 0.0);
+        return mPrefs.getLong(key, 0);
     }
 
     public void clearPreferenceValues(String key) {

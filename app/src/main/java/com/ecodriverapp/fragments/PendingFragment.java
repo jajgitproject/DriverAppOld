@@ -1,7 +1,10 @@
 package com.ecodriverapp.fragments;
 
+import static com.ecodriverapp.utils.LocationUtils.STOP;
+
 import android.location.Address;
 import android.location.Geocoder;
+import android.location.Location;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -25,6 +28,7 @@ import com.ecodriverapp.request.SoapRequestData;
 import com.ecodriverapp.response.SoapResponseEnvelope;
 import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
+import com.ecodriverapp.utils.LocationUtils;
 import com.ecodriverapp.utils.ProgressHUD;
 import com.google.android.gms.maps.model.LatLng;
 
@@ -38,8 +42,12 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -117,57 +125,106 @@ public class PendingFragment extends Fragment {
     private void sendEndTripData(EndTrip trip) {
         if (trip.getBookingNo() != null && ClientConnection.getInstance().isNetworkAvailable(getActivity())) {
             trip.setToken(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.TOKEN));
-            if (trip.hasData()) {
-                try {
-                    ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, false).show();
-                    serviceEndTripStatus(trip);
-                } catch (Exception e) {
-                    ProgressHUD.cancelDialog();
-                    e.printStackTrace();
-                }
+            if (trip.hasRunningDetails()) {
+               if(trip.hasData()){
+                   try {
+                       ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, false).show();
+                       serviceEndTripStatus(trip);
+                   } catch (Exception e) {
+                       ProgressHUD.cancelDialog();
+                       e.printStackTrace();
+                   }
+               }else {
+                   ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, false).show();
+                   int count =new DatabaseHandler(getActivity()).getRecodedWayPoints(trip.getBookingNo()).size();
+                   getDistance(trip,trip.getRunning_details(),String.valueOf(count));
+               }
             } else {
-                try {
-                    ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, false).show();
-                    getAddresses(trip);
-                } catch (IOException e) {
-                    ProgressHUD.cancelDialog();
-                    e.printStackTrace();
-                }
+                getAddresses(trip);
             }
         }
     }
 
-    private void getAddresses(EndTrip trip) throws IOException {
-        Geocoder geocoder = new Geocoder(getActivity());
+    private void getAddresses(EndTrip trip){
+        String isFromStop="";
         StringBuilder running_details = new StringBuilder();
-        List<LatLng> mapPoints = new DatabaseHandler(getActivity()).getRecodedLine(trip.getBookingNo());
-        int size = mapPoints.size();
+        DatabaseHandler db =new DatabaseHandler(getActivity());
+        List<Location> way_points = db.getRecodedWayPoints(trip.getBookingNo());
+        List<Location> stops = new ArrayList<>();
+        int size = way_points.size();
         String count = String.valueOf(size);
 
-        if (size > 9) {
-
-            for (int i = 1; i <= 4; i++) {
-                int value = 5 / i;
+        if (size > 15) {
+            for (int i = 2; i <= 15; i++) {
+                float value = 17f / i;
                 int index = Math.round(size / value);
                 if (index == size) {
                     index = index - 1;
                 }
-
-                LatLng latLng = mapPoints.get(index);
-                List<Address> addresses = geocoder.getFromLocation(latLng.latitude, latLng.longitude, 1);
-                String address = addresses.get(0).getAddressLine(0).replaceAll(",", "");
-                if (i == 1) {
-                    running_details = new StringBuilder(address);
-                } else {
-                    running_details.append(",\n").append(address);
-                }
-
+                stops.add( way_points.get(index));
             }
-            getDistance(trip, running_details.toString(), count);
         } else {
-            getDistance(trip, "", count);
+            stops.addAll(way_points);
         }
 
+
+        HashSet<Location> hashSet = new HashSet<>(stops);
+        stops.clear();
+        stops.addAll(hashSet);
+        List<Location> stopList = db.getStops(trip.getBookingNo());
+        stops.addAll(stopList);
+
+        Collections.sort(stops, new Comparator<Location>() {
+            @Override
+            public int compare(Location o1, Location o2) {
+                return (int) (o1.getTime()-o2.getTime());
+            }
+        });
+
+        Geocoder geocoder = new Geocoder(getActivity());
+
+        for (int i = 1; i <= (stops.size()-1); i++) {
+            Location stop =stops.get(i);
+            String address;
+            String dateTime;
+            List<Address> addresses= new ArrayList<>();
+            try {
+                addresses = geocoder.getFromLocation(stop.getLatitude(), stop.getLongitude(), 1);
+            }catch (Exception e){
+                e.printStackTrace();
+            }
+            if (addresses!=null && addresses.size()>0){
+                address= addresses.get(0).getAddressLine(0).replaceAll(",", "");
+            }else {
+                address= LocationUtils.getAddress(stop);
+            }
+
+            if(stop.getProvider().equals(STOP)){
+                isFromStop="*";
+            }else {
+                isFromStop="";
+            }
+            dateTime=LocationUtils.getDateTime(stop.getTime());
+
+
+
+
+            if (i == 1) {
+                running_details = new StringBuilder(LocationUtils.getSymbol(i)+": "+dateTime+"- "+isFromStop+address);
+            } else {
+                running_details.append(",\n").append(LocationUtils.getSymbol(i)).append(": ").append(dateTime).append("- ").append(isFromStop).append(address);
+            }
+//            String marker_waypoint = "color:blue|label:"+ LocationUtils.getSymbol(i) +"|" + stop.getLatitude() + "," + stop.getLongitude();
+            String marker_stop = "color:yellow|label:"+ LocationUtils.getSymbol(i) +"|" + stop.getLatitude() + "," + stop.getLongitude();
+            String marker= isFromStop.equals("") ? "": marker_stop;
+            trip.setMap(trip.getMap()+"&markers=" +marker);
+
+            if (i>=62){
+                break;
+            }
+        }
+        db.close();
+        getDistance(trip, running_details.toString(), count);
     }
 
     private void getDistance(EndTrip trip, String running_details, String data_count) {
@@ -206,7 +263,6 @@ public class PendingFragment extends Fragment {
                     if (distance.getInt("value") > 1000) {
                         total_distance = String.valueOf(distance.getInt("value") / 1000);
                     }
-
                     address = array_origins.getString(0);
                     total_duration = String.valueOf(duration.getInt("value") / 60);
                     trip.setFromgaragekm(total_distance);
@@ -241,7 +297,7 @@ public class PendingFragment extends Fragment {
         SoapBody body = new SoapBody();
         body.setEndTrip(trip);
         envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.BODY);
         service.endTheTrip(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -255,6 +311,7 @@ public class PendingFragment extends Fragment {
 
                     new DatabaseHandler(getActivity()).deleteEndTrip(trip.getBookingNo());
                     new DatabaseHandler(getActivity()).deleteRecordedPath(trip.getBookingNo());
+                    new DatabaseHandler(getActivity()).deleteStops(trip.getBookingNo());
 
                     try {
                         callGTrackService(trip.getBookingNo());
@@ -285,7 +342,7 @@ public class PendingFragment extends Fragment {
         data.setTripstatus(getString(R.string.end_the_trip));
         body.setSendData(data);
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         service.gTrack(envelope).enqueue(new Callback<SoapResponseEnvelope>() {

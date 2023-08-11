@@ -1,41 +1,36 @@
 package com.ecodriverapp.utils;
 
+import static com.ecodriverapp.activity.Home.REQUEST_CHECK_SETTINGS;
+import static com.ecodriverapp.gpsTracker.LocationUpdatesService.ACTION_BROADCAST;
+import static com.ecodriverapp.gpsTracker.LocationUpdatesService.EXTRA_LOCATION;
+
 import android.Manifest;
 import android.app.Activity;
-import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.PackageManager;
 import android.location.Location;
-import android.os.Bundle;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
 import com.ecodriverapp.BuildConfig;
-import com.ecodriverapp.R;
-import com.ecodriverapp.network.ClientConnection;
-import com.ecodriverapp.request.EndTrip;
-import com.ecodriverapp.request.LatLon;
-import com.ecodriverapp.sharedprefrences.SPreferenceKey;
-import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
-import com.google.android.gms.common.ConnectionResult;
-import com.google.android.gms.common.api.GoogleApiClient;
-import com.google.android.gms.common.api.PendingResult;
-import com.google.android.gms.common.api.ResultCallback;
-import com.google.android.gms.common.api.Status;
-import com.google.android.gms.location.LocationListener;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.ResolvableApiException;
+import com.google.android.gms.location.FusedLocationProviderClient;
+import com.google.android.gms.location.Granularity;
+import com.google.android.gms.location.LocationCallback;
 import com.google.android.gms.location.LocationRequest;
+import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.LocationSettingsRequest;
-import com.google.android.gms.location.LocationSettingsResult;
-import com.google.android.gms.location.LocationSettingsStates;
+import com.google.android.gms.location.LocationSettingsResponse;
 import com.google.android.gms.location.LocationSettingsStatusCodes;
-import com.google.android.gms.maps.model.LatLng;
-import com.google.maps.android.PolyUtil;
+import com.google.android.gms.location.Priority;
+import com.google.android.gms.tasks.OnFailureListener;
+import com.google.android.gms.tasks.Task;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -47,23 +42,17 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.UnknownHostException;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-
-import static com.ecodriverapp.activity.Home.REQUEST_CHECK_SETTINGS;
-import static com.ecodriverapp.gpsTracker.LocationUpdatesService.ACTION_BROADCAST;
-import static com.ecodriverapp.gpsTracker.LocationUpdatesService.EXTRA_LOCATION;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Locale;
 
 /**
  * Created by saura on 03-05-2017.
  */
 
-public class LocationUtils implements GoogleApiClient.ConnectionCallbacks, GoogleApiClient.OnConnectionFailedListener, LocationListener {
+public class LocationUtils {
     private static final String TAG = "LocationUtils";
-    LocationRequest mLocationRequest;
-    private GoogleApiClient mGoogleApiClient;
-    private Context context;
+    public static final String STOP = "Stop";
     private static LocationUtils mContext;
     private Activity activity;
     private Location location;
@@ -71,96 +60,65 @@ public class LocationUtils implements GoogleApiClient.ConnectionCallbacks, Googl
     private BufferedReader br;
     private static BufferedReader bufferedReader;
     public static long milis;
-    public static List<Location> added_stop_points = new ArrayList<>();
 
-    public LocationUtils(Context context, Activity activity) {
-        if (mLocationRequest == null) {
-            this.context = context;
-            this.activity = activity;
-            mContext = this;
+    private FusedLocationProviderClient mFusedLocationClient;
+    private LocationRequest locationRequest;
+    private LocationCallback locationCallback;
 
+    public LocationUtils(Activity activity) {
+        this.activity = activity;
+        this.mContext = this;
+        if (locationRequest == null) {
 
-            mGoogleApiClient = new GoogleApiClient.Builder(context)
-                    .addConnectionCallbacks(this)
-                    .addOnConnectionFailedListener(this)
-                    .addApi(LocationServices.API)
-                    .build();
-            mGoogleApiClient.connect();
-        }
-    }
+            locationRequest = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2000)
+                    .setMinUpdateDistanceMeters(0)
+                    .setIntervalMillis(2000).
+                    setGranularity(Granularity.GRANULARITY_PERMISSION_LEVEL).
+                    setWaitForAccurateLocation(true).build();
 
-    public LocationUtils() {
+            mFusedLocationClient = LocationServices.getFusedLocationProviderClient(activity);
+            locationCallback = new LocationCallback() {
+                @Override
+                public void onLocationResult(LocationResult locationResult) {
+                    if (locationResult == null) {
+                        return;
+                    }
+                    Location location = locationResult.getLastLocation();
+                    Intent intent = new Intent(ACTION_BROADCAST);
+                    intent.putExtra(EXTRA_LOCATION, location);
+                    if (location != null && !location.isFromMockProvider()) {
+                        LocalBroadcastManager.getInstance(activity).sendBroadcast(intent);
+                    }
+                    LocationUtils.this.location = location;
 
-    }
+                }
+            };// 5 seconds
 
-    public void stopLocationUpdates() {
-        if (mGoogleApiClient != null && mGoogleApiClient.isConnected()) {
-            mGoogleApiClient.disconnect();
+            if (ActivityCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                // TODO: Consider calling
+                //    ActivityCompat#requestPermissions
+                // here to request the missing permissions, and then overriding
+                //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                //                                          int[] grantResults)
+                // to handle the case where the user grants the permission. See the documentation
+                // for ActivityCompat#requestPermissions for more details.
+                return;
+            }
+            mFusedLocationClient.requestLocationUpdates(locationRequest, locationCallback, null);
+
         }
     }
 
 
     public static LocationUtils getContext() {
-        if (mContext == null) {
-            return null;
-        }
         return mContext;
     }
 
+    LocationUtils() {
+    }
+
     public void disconnect() {
-        mGoogleApiClient.disconnect();
-    }
-
-    @Override
-    public void onConnected(@Nullable Bundle bundle) {
-
-        mLocationRequest = new LocationRequest();
-        mLocationRequest.setInterval(5 * 1000); //5 seconds
-        mLocationRequest.setFastestInterval(3 * 1000); //3 seconds
-        mLocationRequest.setPriority(LocationRequest.PRIORITY_HIGH_ACCURACY);
-//        mLocationRequest.setSmallestDisplacement(0.1F); //1/10 meter
-
-        if (ActivityCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            // TODO: Consider calling
-            //    ActivityCompat#requestPermissions
-            // here to request the missing permissions, and then overriding
-            //   public void onRequestPermissionsResult(int requestCode, String[] permissions,
-            //                                          int[] grantResults)
-            // to handle the case where the user grants the permission. See the documentation
-            // for ActivityCompat#requestPermissions for more details.
-            return;
-        }
-        LocationServices.FusedLocationApi.requestLocationUpdates(mGoogleApiClient, mLocationRequest, this);
-        settingRequest();
-    }
-
-    @Override
-    public void onConnectionSuspended(int i) {
-
-    }
-
-    public void setPriority(int priority) {
-        if (mLocationRequest != null) {
-            mLocationRequest.setPriority(priority);
-        }
-    }
-
-    @Override
-    public void onConnectionFailed(@NonNull ConnectionResult connectionResult) {
-
-    }
-
-    @Override
-    public void onLocationChanged(Location location) {
-        Intent intent = new Intent(ACTION_BROADCAST);
-        intent.putExtra(EXTRA_LOCATION, location);
-        if (activity != null && !location.isFromMockProvider()) {
-            LocalBroadcastManager.getInstance(activity).sendBroadcast(intent);
-        }
-
-        Log.e(TAG, "LocationUtils " + location.getLatitude() + " " + location.getLongitude());
-        this.location = location;
-
+        mFusedLocationClient.removeLocationUpdates(locationCallback);
     }
 
 
@@ -197,7 +155,7 @@ public class LocationUtils implements GoogleApiClient.ConnectionCallbacks, Googl
 
     public String getCurrentAddress() {
 
-        if (location == null ) {
+        if (location == null) {
             return "0";
         }
 
@@ -290,7 +248,7 @@ public class LocationUtils implements GoogleApiClient.ConnectionCallbacks, Googl
 
     }
 
-    public static String getAddress(LatLng latLng) {
+    public static String getAddress(Location latLng) {
 
         final String[] parsedDistance = new String[1];
 
@@ -301,9 +259,9 @@ public class LocationUtils implements GoogleApiClient.ConnectionCallbacks, Googl
                 try {
 
                     URL url = new URL("https://maps.googleapis.com/maps/api/geocode/json?latlng="
-                            + latLng.latitude
+                            + latLng.getLatitude()
                             + ","
-                            + latLng.longitude
+                            + latLng.getLongitude()
                             + "&sensor=true&key=" + BuildConfig.MAP_KEY);
                     final HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                     conn.setRequestMethod("POST");
@@ -382,49 +340,50 @@ public class LocationUtils implements GoogleApiClient.ConnectionCallbacks, Googl
     }
 
 
-
-
     public void settingRequest() {
-        LocationSettingsRequest.Builder builder = new LocationSettingsRequest.Builder().addLocationRequest(mLocationRequest);
+        LocationSettingsRequest.Builder builder = new LocationSettingsRequest.Builder().addLocationRequest(locationRequest);
         builder.setAlwaysShow(true); //this is the key ingredient
 
-        PendingResult<LocationSettingsResult> result = LocationServices.SettingsApi.checkLocationSettings(mGoogleApiClient, builder.build());
-        result.setResultCallback(new ResultCallback<LocationSettingsResult>() {
+        Task<LocationSettingsResponse> result = LocationServices.getSettingsClient(activity).checkLocationSettings(builder.build());
+        result.addOnFailureListener(activity, new OnFailureListener() {
             @Override
-            public void onResult(@NonNull LocationSettingsResult result) {
-                final Status status = result.getStatus();
-                final LocationSettingsStates state = result.getLocationSettingsStates();
-                switch (status.getStatusCode()) {
-                    case LocationSettingsStatusCodes.SUCCESS:
-                        // All location settings are satisfied. The client can initialize location
-                        // requests here.
-                        break;
-                    case LocationSettingsStatusCodes.RESOLUTION_REQUIRED:
-                        // Location settings are not satisfied. But could be fixed by showing the user
-                        // a dialog.
+            public void onFailure(@NonNull Exception e) {
+                int statusCode = ((ApiException) e).getStatusCode();
+                switch (statusCode) {
+                    case LocationSettingsStatusCodes.RESOLUTION_REQUIRED -> {
                         try {
-                            // Show the dialog by calling startResolutionForResult(),
-                            // and check the result in onActivityResult().
-                            status.startResolutionForResult(activity, REQUEST_CHECK_SETTINGS);
-                        } catch (IntentSender.SendIntentException e) {
-                            // Ignore the error.
+                            // Show the dialog by calling startResolutionForResult(), and check the
+                            // result in onActivityResult().
+                            ResolvableApiException rae = (ResolvableApiException) e;
+                            rae.startResolutionForResult(activity, REQUEST_CHECK_SETTINGS);
+                        } catch (IntentSender.SendIntentException sie) {
+                            Log.i(TAG, "PendingIntent unable to execute request.");
                         }
-                        break;
-                    case LocationSettingsStatusCodes.SETTINGS_CHANGE_UNAVAILABLE:
-                        // Location settings are not satisfied. However, we have no way to fix the
-                        // settings so we won't show the dialog.
-                        break;
+                    }
+                    case LocationSettingsStatusCodes.SETTINGS_CHANGE_UNAVAILABLE -> {
+                        String errorMessage = "Location settings are inadequate, and cannot be " +
+                                "fixed here. Fix in Settings.";
+                        Log.e(TAG, errorMessage);
+                    }
                 }
             }
         });
     }
 
-    public static void addStop(Location location) {
+    public static String getDateTime(long milliSeconds) {
+        // Create a DateFormatter object for displaying date in specified format.
+        SimpleDateFormat formatter = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault());
 
-        added_stop_points.add(location);
-
+        // Create a calendar object that will convert the date and time value in milliseconds to date.
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(milliSeconds);
+        return formatter.format(calendar.getTime());
     }
 
+    public static String getSymbol(int index) {
+        char symbol = "0ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz".charAt((index));
+        return String.valueOf(symbol);
+    }
 
 
 }

@@ -14,6 +14,7 @@ import com.ecodriverapp.response.SoapResponseEnvelope;
 import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -70,7 +71,7 @@ public class ServiceDriverBehaviour {
         data.setStatus_mode(mode);
         body.setDriver_behaviour(data);
         envelope.setBody(body);
-        Call<SoapResponseEnvelope> call = ClientConnection.getInstance().createService().driverBehaviour(envelope);
+        Call<SoapResponseEnvelope> call = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE).driverBehaviour(envelope);
         switch (status) {
             case Internet_OFF:
                 serviceDriverBehaviour(call, status, context);

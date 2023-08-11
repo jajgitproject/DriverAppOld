@@ -30,6 +30,7 @@ import com.ecodriverapp.utils.ProgressHUD;
 
 import java.util.ArrayList;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Response;
 
@@ -204,7 +205,7 @@ public class RemainingExtras extends Fragment {
         }
 
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         Call<SoapResponseEnvelope> call = null;

@@ -30,6 +30,7 @@ import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
 import com.ecodriverapp.utils.ProgressHUD;
 import com.ecodriverapp.utils.TripStatus;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -174,7 +175,7 @@ public class DutyDetails extends Fragment implements View.OnLongClickListener {
         body.setDriverStatusData(data);
         envelop.setBody(body);
 
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestDriverStatus(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -328,7 +329,7 @@ public class DutyDetails extends Fragment implements View.OnLongClickListener {
         data.setBookink_no(duty.getBooking_number());
         body.setLocationOutTwoHour(data);
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         service.requestCheckLocationOut(envelope).enqueue(new Callback<SoapResponseEnvelope>() {
@@ -378,7 +379,7 @@ public class DutyDetails extends Fragment implements View.OnLongClickListener {
         data.setBookingNo(duty.getBooking_number());
         body.setPhotosCheck(data);
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         service.requestCheckPhoto(envelope).enqueue(new Callback<SoapResponseEnvelope>() {

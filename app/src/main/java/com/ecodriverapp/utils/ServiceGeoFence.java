@@ -16,6 +16,7 @@ import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
 
 import java.util.Objects;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -42,7 +43,7 @@ public class ServiceGeoFence {
 
 
     public void setCall(Location location, String status, Context context) throws Exception {
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         Call<SoapResponseEnvelope> call;
         SoapEnvelop envelope = new SoapEnvelop();
         SoapBody body = new SoapBody();

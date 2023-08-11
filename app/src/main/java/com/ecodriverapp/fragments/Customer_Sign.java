@@ -2,13 +2,9 @@ package com.ecodriverapp.fragments;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.location.Address;
-import android.location.Geocoder;
 import android.location.Location;
 import android.os.Bundle;
 import android.os.Environment;
-import android.os.storage.StorageManager;
-import android.provider.MediaStore;
 import android.util.Base64;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -38,7 +34,6 @@ import com.ecodriverapp.response.Duty;
 import com.ecodriverapp.response.SoapResponseEnvelope;
 import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
-import com.ecodriverapp.utils.LocationUtils;
 import com.ecodriverapp.utils.ProgressHUD;
 import com.ecodriverapp.utils.SignatureView;
 import com.ecodriverapp.utils.UploadImage;
@@ -47,10 +42,8 @@ import com.google.maps.android.PolyUtil;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.security.Signature;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -58,6 +51,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -148,8 +142,15 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
         if (distance > 1000) {
             double m = distance / 1000;
             long value = Math.round(m);
-            actual_Drive = String.valueOf(value);
+
+            if (duty.isAppBased()) {
+                value = value + ((value * 10) / 100);
+            } else {
+                value = value + ((value * 30) / 100);
+            }
+            actual_Drive = String.valueOf(Math.round(value));
         }
+
         if (duty.isGarageCustomer()) {
             actual_Drive = actual_Drive + " + Garage Kms";
         }
@@ -165,18 +166,18 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
         try {
 //            callTotalTimeKmService(root_view);
 
-            if (duty.isAppBased()) {
-                ((TextView) root_view.findViewById(R.id.txt_total_km)).setText(actual_Drive);
-            } else {
-                int d = SharedPreferenceWriter.getInstance(getActivity()).getInt(SPreferenceKey.METER);
-                String value = String.valueOf(d);
-                ;
-                if (duty.isGarageCustomer()) {
-                    value = value + " + Garage Kms";
-                }
-
-                ((TextView) root_view.findViewById(R.id.txt_total_km)).setText(value);
-            }
+//            if (duty.isAppBased()) {
+            ((TextView) root_view.findViewById(R.id.txt_total_km)).setText(actual_Drive);
+//            } else {
+////                int d = SharedPreferenceWriter.getInstance(getActivity()).getInt(SPreferenceKey.METER);
+////                String value = String.valueOf(d);
+////                ;
+////                if (duty.isGarageCustomer()) {
+////                    value = value + " + Garage Kms";
+////                }
+//
+//                ((TextView) root_view.findViewById(R.id.txt_total_km)).setText(a);
+//            }
 
 
             ((TextView) root_view.findViewById(R.id.txt_total_hrs)).setText(time);
@@ -361,7 +362,6 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
             SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.TNC_BOOKING_NO, "");
             SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.BOOKING_STATUS, "");
             new DatabaseHandler(getActivity()).deleteDuty(booking_id);
-//            new DatabaseHandler(getActivity()).deleteRecordedPath(booking_id);
             mListener.onTripComplete();
             mListener.onSignatureUpload();
             try {
@@ -393,14 +393,18 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
         screenView.setDrawingCacheEnabled(false);
         final String dirPath = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath() + "/Eco";
         File dir = new File(dirPath);
-        if (!dir.exists())
+        if (!dir.exists()) {
             dir.mkdirs();
-        File file = new File(dirPath, booking_id + "_" + format + ".jpeg");
+        }
         try {
-            FileOutputStream fOut = new FileOutputStream(file);
-            bm.compress(Bitmap.CompressFormat.JPEG, 100, fOut);
-            fOut.flush();
-            fOut.close();
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            bm.compress(Bitmap.CompressFormat.JPEG, 40, bytes);
+            File file = new File(dirPath, booking_id + "_" + format + ".jpeg");
+            file.createNewFile();
+            FileOutputStream fo = new FileOutputStream(file);
+            fo.write(bytes.toByteArray());
+            fo.flush();
+            fo.close();
             Toast.makeText(getActivity(), "Screenshot taken", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             e.printStackTrace();
@@ -425,7 +429,13 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
         if (distance > 1000) {
             double m = distance / 1000;
             long value = Math.round(m);
-            actual_Drive = String.valueOf(value);
+
+            if (duty.isAppBased()) {
+                value = value + ((value * 10) / 100);
+            } else {
+                value = value + ((value * 30) / 100);
+            }
+            actual_Drive = String.valueOf(Math.round(value));
         }
         mapPoints.add(new LatLng(myLocation.getLatitude(), myLocation.getLongitude()));
 
@@ -468,7 +478,7 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
                 .setImage(signature())
         );
         envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestCustomerSign(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
 
             @Override

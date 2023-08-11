@@ -19,6 +19,7 @@ import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -85,7 +86,7 @@ public class PhotoUploadThread extends HandlerThread {
         data.setToken(SharedPreferenceWriter.getInstance(context).getString(SPreferenceKey.TOKEN));
         body.setImageUploadData(data);
         envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         Call<SoapResponseEnvelope> call = service.requestUploadPhoto(envelop);
         call.enqueue(new Callback<SoapResponseEnvelope>() {
             @Override

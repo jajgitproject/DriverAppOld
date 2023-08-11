@@ -4,6 +4,8 @@ package com.ecodriverapp.databaseHandler;
  * Created by saurabhsriomi on 13/10/15.
  */
 
+import static com.ecodriverapp.utils.LocationUtils.STOP;
+
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
@@ -43,6 +45,7 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
     public static final String TABLE_SAVE_BUNDLE = "table_save_bundle";
     public static final String TABLE_SAVE_INSTANCE = "table_save_instance";
     public static final String TABLE_PATH_RECORDER = "table_path_recorder";
+    public static final String TABLE_STOP_RECORDER = "table_stop_recorder";
     public static final String TABLE_TEMP_PATH_RECORDER = "table_tmp_path_recorder";
     public static final String TABLE_REACH_RECORDER = "table_reach_recorder";
     public static final String TABLE_DISTANCE = "table_distance";
@@ -127,6 +130,7 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
     private static final String KEY_SIGNATURE = "signature";
     private static final String KEY_IS_LAT_LONG = "is_lat_long";
     private static final String KEY_IS_RUNNING_DETAILS_REQUIRED = "is_running_details_required";
+    private static final String KEY_PROVIDER = "provider";
 
 
 //    Create Table Operation For Block User
@@ -253,6 +257,14 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
             + KEY_BOOKING_NO + " TEXT ,"
             + KEY_SERVICE_LOCATION_LAT + " TEXT ,"
             + KEY_SERVICE_LOCATION_LONG + " TEXT ,"
+            + KEY_TIME + " TEXT)";
+
+    private String CREATE_TABLE_STOP_RECORDER = "CREATE TABLE " + TABLE_STOP_RECORDER + " ("
+            + KEY_SRN + " INTEGER PRIMARY KEY AUTOINCREMENT,"
+            + KEY_BOOKING_NO + " TEXT ,"
+            + KEY_SERVICE_LOCATION_LAT + " TEXT ,"
+            + KEY_SERVICE_LOCATION_LONG + " TEXT ,"
+            + KEY_PROVIDER + " TEXT ,"
             + KEY_TIME + " TEXT)";
 
     private String CREATE_TABLE_TEMP_PATH_RECORDER = "CREATE TABLE " + TABLE_TEMP_PATH_RECORDER + " ("
@@ -391,12 +403,13 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
         db.execSQL(CREATE_TABLE_GTRACK);
         db.execSQL(CREATE_TABLE_END_TRIP);
         db.execSQL(CREATE_TABLE_LAT_LON);
+        db.execSQL(CREATE_TABLE_STOP_RECORDER);
     }
 
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-
+        db.execSQL(CREATE_TABLE_STOP_RECORDER);
     }
 
 
@@ -1010,18 +1023,33 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
         double d = getDistanceBetween(location.getLatitude(), location.getLongitude(), lat, lon);
         double newDistance = d + location.getDistance();
         updateTripDistance(newDistance, booking_id, lat, lon);
-        recordPath(booking_id, lat, lon, String.valueOf(time));
+        recordPath(booking_id, lat, lon, time);
     }
 
     @Override
-    public boolean recordPath(String booking_id, double lat, double lon, String time) {
+    public boolean recordPath(String booking_id, double lat, double lon, long time) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(KEY_BOOKING_NO, booking_id);
         values.put(KEY_SERVICE_LOCATION_LAT, lat);
         values.put(KEY_SERVICE_LOCATION_LONG, lon);
-        values.put(KEY_TIME, Long.parseLong(time));
+        values.put(KEY_TIME, time);
         long i = db.insertWithOnConflict(TABLE_PATH_RECORDER, null, values, SQLiteDatabase.CONFLICT_REPLACE);
+        db.close();
+        Log.e("New entry", "" + i);
+        return true;
+    }
+
+    @Override
+    public boolean recordStop(String booking_id, Location location) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(KEY_BOOKING_NO, booking_id);
+        values.put(KEY_SERVICE_LOCATION_LAT, location.getLatitude());
+        values.put(KEY_SERVICE_LOCATION_LONG, location.getLongitude());
+        values.put(KEY_PROVIDER, STOP);
+        values.put(KEY_TIME, location.getTime());
+        long i = db.insertWithOnConflict(TABLE_STOP_RECORDER, null, values, SQLiteDatabase.CONFLICT_REPLACE);
         db.close();
         Log.e("New entry", "" + i);
         return true;
@@ -1106,6 +1134,28 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
         return path_data;
     }
 
+    public ArrayList<Location> getStops(String booking_id) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        ArrayList<Location> path_data = new ArrayList<>();
+        String selectQuery = "SELECT  * FROM " + TABLE_STOP_RECORDER + " WHERE " + KEY_BOOKING_NO + " = '" + booking_id + "'";
+
+        Cursor cursor = db.rawQuery(selectQuery, null);
+        if (cursor.moveToFirst()) {
+            do {
+                Location location= new Location(STOP);
+                location.setLatitude(cursor.getDouble(2));
+                location.setLongitude(cursor.getDouble(3));
+                location.setProvider(STOP);
+                location.setTime(cursor.getLong(5));
+                path_data.add(location);
+            } while (cursor.moveToNext());
+        }
+        cursor.getCount();
+        cursor.close();
+        db.close();
+        return path_data;
+    }
+
     private ArrayList<Duty> getTempRecodedPath(String booking_id, int fragment_id, int next_fragment_id) {
         SQLiteDatabase db = this.getReadableDatabase();
         ArrayList<Duty> path_data = new ArrayList<>();
@@ -1151,6 +1201,16 @@ public class DatabaseHandler extends SQLiteOpenHelper implements Locals_Listener
         SQLiteDatabase db = this.getWritableDatabase();
         try {
             db.delete(TABLE_PATH_RECORDER, KEY_BOOKING_NO + " = " + id, null);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        db.close();
+    }
+
+    public void deleteStops(String id) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        try {
+            db.delete(TABLE_STOP_RECORDER, KEY_BOOKING_NO + " = " + id, null);
         } catch (Exception e) {
             e.printStackTrace();
         }

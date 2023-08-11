@@ -65,6 +65,7 @@ import java.util.Calendar;
 import java.util.Locale;
 import java.util.Objects;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -538,7 +539,7 @@ public class Extras extends Fragment implements View.OnClickListener {
 
         ClientService service = null;
 
-        service = ClientConnection.getInstance().createService();
+        service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
         Call<SoapResponseEnvelope> call = service.requestExtras(envelop);
         call.enqueue(new Callback<SoapResponseEnvelope>() {
@@ -658,7 +659,7 @@ public class Extras extends Fragment implements View.OnClickListener {
 //        data.setMeterreading(edt_reading.getText().toString());
         body.setTncStatus(data);
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         Call<SoapResponseEnvelope> call = service.requestCheckTNC(envelope);
@@ -808,7 +809,7 @@ public class Extras extends Fragment implements View.OnClickListener {
         body.setTncCreateBooking(data);
 
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         Call<SoapResponseEnvelope> call = service.requestUpdateTimeDateTNC(envelope);
 
         call.enqueue(new retrofit2.Callback<SoapResponseEnvelope>() {

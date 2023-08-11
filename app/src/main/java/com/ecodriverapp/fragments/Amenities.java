@@ -24,6 +24,7 @@ import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
 import com.ecodriverapp.utils.ProgressHUD;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -157,7 +158,7 @@ public class Amenities extends Fragment {
 
         body.setAmenitiesData(data);
         envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
         service.requestAmenitiesStatus(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override

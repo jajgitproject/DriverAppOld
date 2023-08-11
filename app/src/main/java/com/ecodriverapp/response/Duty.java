@@ -259,7 +259,7 @@ public class Duty implements Serializable {
     }
 
     public boolean isGarageCustomer() {
-        return Customer_type.equals("Garage To Garage");
+        return Customer_type != null && Customer_type.equals("Garage To Garage");
     }
 
     public String getGTrack() {
@@ -448,7 +448,7 @@ public class Duty implements Serializable {
     }
 
     public boolean noSignature() {
-        return signature.equals("No");
+        return signature!=null && signature.equals("No");
     }
 
     public String signature() {
@@ -460,7 +460,7 @@ public class Duty implements Serializable {
     }
 
     public boolean isLatLongRequired() {
-        return isLatLonRequired.equals("Yes");
+        return isLatLonRequired == null || isLatLonRequired.equals("Yes");
     }
 
 
@@ -468,7 +468,7 @@ public class Duty implements Serializable {
         return isRunningDetailsRequired;
     }
     public boolean isRunningDetailsRequired() {
-        return isRunningDetailsRequired.equals("Yes");
+        return isRunningDetailsRequired==null || isRunningDetailsRequired.equals("Yes");
     }
 
     public void setIsRunningDetailsRequired(String isRunningDetailsRequired) {

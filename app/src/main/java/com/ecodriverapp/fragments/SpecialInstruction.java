@@ -23,6 +23,7 @@ import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
 import com.ecodriverapp.utils.ProgressHUD;
 import com.ecodriverapp.utils.UploadImage;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -134,7 +135,7 @@ public class SpecialInstruction extends Fragment implements View.OnClickListener
 
         data.setToken(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.TOKEN));
         data.setBookingNo(mParam1);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestGetSpecialInstruction(envelope).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {

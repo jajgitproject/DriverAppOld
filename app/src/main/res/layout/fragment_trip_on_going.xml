@@ -29,7 +29,7 @@
             class="com.google.android.gms.maps.SupportMapFragment"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_above="@+id/notification_ok"/>
+            android:layout_above="@+id/add_stop"/>
         <com.ecodriverapp.utils.SlideToActView
             android:id="@+id/add_stop"
             style="@style/SlideToActView.button"

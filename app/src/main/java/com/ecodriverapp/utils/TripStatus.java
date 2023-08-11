@@ -18,6 +18,7 @@ import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
 
 import java.util.Objects;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -77,7 +78,7 @@ public class TripStatus {
         body.setUpdateTripStatusData(data);
 
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         Call<SoapResponseEnvelope> call = service.requestTripStatusUpdate(envelope);
@@ -167,7 +168,7 @@ public class TripStatus {
         data.setTripstatus(status);
         body.setSendData(data);
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         service.gTrack(envelope).enqueue(new Callback<SoapResponseEnvelope>() {

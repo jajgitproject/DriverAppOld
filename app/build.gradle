@@ -1,23 +1,33 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 apply plugin: 'kotlin-kapt'
+apply plugin:  'com.google.firebase.appdistribution'
 
 android {
-    compileSdkVersion 33
-    buildToolsVersion = '30.0.3'
+
+    signingConfigs {
+        release {
+            storeFile file('ecodriver.jks')
+            storePassword 'ecoeco'
+            keyAlias 'eco'
+            keyPassword 'ecoeco'
+        }
+        debug {
+            storeFile file('ecodriver.jks')
+            storePassword 'ecoeco'
+            keyAlias 'eco'
+            keyPassword 'ecoeco'
+        }
+    }
+    compileSdk 34
+    buildToolsVersion = '34.0.0'
     defaultConfig {
         applicationId "com.ecodriverapp"
         minSdkVersion 23
-        targetSdkVersion 33
-        versionCode 43
-        versionName "1.3.3"
+        targetSdk 34
+        versionCode 46
+        versionName "1.3.7"
 //        testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
-    }
-    lintOptions {
-        checkReleaseBuilds false
-        // Or, if you prefer, you can continue to check for errors in release builds,
-        // but continue the build even when errors are found:
-        abortOnError false
     }
     buildTypes {
         release {
@@ -27,19 +37,43 @@ android {
             manifestPlaceholders = [mapApiKeyValue: "AIzaSyCeCm5KD8Kp8RNkzPNYtl42HA4RtPwRsnQ"]
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
         }
         debug {
+            firebaseAppDistribution {
+                serviceCredentialsFile = "$rootDir/ecodriverapp.json"
+                artifactType="APK"
+                releaseNotesFile="$rootDir/debug_note.txt"
+                groups= "driver_app"
+                artifactPath = "app/build/outputs/apk/debug/app-debug.apk"
+            }
+
             buildConfigField("String", "BASE_URL", "\"https://ecodriverappuat.com/services/\"")
 //            buildConfigField("String", "BASE_URL", "\"http://13.71.25.27/Services/\"")
             buildConfigField("String", "MAP_KEY", "\"AIzaSyAnx0Kb8oNJ--kQhn4xD8l8t7JLebU8gF8\"")
             minifyEnabled false
             manifestPlaceholders = [mapApiKeyValue: "AIzaSyAnx0Kb8oNJ--kQhn4xD8l8t7JLebU8gF8"]
+            signingConfig signingConfigs.debug
         }
     }
+
     compileOptions {
-        sourceCompatibility = '1.8'
-        targetCompatibility = '1.8'
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+    kotlin {
+        jvmToolchain {
+            languageVersion.set(JavaLanguageVersion.of(17))
+        }
+        // Or shorter:
+        jvmToolchain(17)
+        // For example:
+        jvmToolchain(17)
+    }
+    namespace 'com.ecodriverapp'
 }
 
 repositories {
@@ -65,31 +99,36 @@ dependencies {
         exclude group: 'xpp3', module: 'xpp3'
     }
     implementation 'com.squareup.okhttp3:logging-interceptor:4.7.2'
-    implementation 'com.squareup.okhttp3:okhttp:4.7.2'
+    implementation 'com.squareup.okhttp3:okhttp:4.11.0'
     implementation 'com.squareup.okhttp3:okhttp-urlconnection:4.1.1'
     implementation 'com.squareup.retrofit2:retrofit:2.9.0'
     implementation 'com.squareup.retrofit2:converter-gson:2.9.0'
-    implementation 'com.google.firebase:firebase-messaging:23.1.1'
-    implementation 'androidx.appcompat:appcompat:1.7.0-alpha01'
-    implementation 'com.google.android.gms:play-services-maps:18.1.0'
+    implementation 'com.google.firebase:firebase-messaging:23.3.1'
+    implementation 'androidx.appcompat:appcompat:1.7.0-alpha03'
+    implementation 'com.google.android.gms:play-services-maps:18.2.0'
     implementation 'com.google.android.gms:play-services-location:21.0.1'
-    implementation 'com.google.android.material:material:1.8.0-beta01'
+    implementation 'com.google.android.material:material:1.11.0-beta01'
 
     implementation 'com.google.android.play:core:1.10.3'
 
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
     implementation 'com.googlecode.android-query:android-query:0.25.9'
-    implementation 'androidx.constraintlayout:constraintlayout:2.2.0-alpha05'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.0-alpha13'
     implementation 'com.google.maps.android:android-maps-utils:0.5'
-    testImplementation 'junit:junit:4.13-beta-3'
+    testImplementation 'junit:junit:4.13.2'
     // Add dependency
 //    implementation 'com.google.android.play:core:1.5.0'
 
-    implementation 'androidx.core:core-ktx:1.9.0'
-    implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.7.20'
+    implementation 'androidx.core:core-ktx:1.12.0'
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.0'
 
 //    kotlin
-    implementation "org.jetbrains.kotlin:kotlin-stdlib:1.7.20"
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:1.9.0"
+    implementation(platform("com.google.firebase:firebase-bom:32.2.3"))
+
+    // Add the dependency for the Analytics library
+    // When using the BoM, you don't specify versions in Firebase library dependencies
+    implementation("com.google.firebase:firebase-analytics")
 }
 
 

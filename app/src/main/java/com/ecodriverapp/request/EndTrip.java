@@ -211,6 +211,9 @@ public class EndTrip {
     public boolean hasData(){
         return (!address.equals("XXX000MMM") && !address.trim().equals(""));
     }
+    public boolean hasRunningDetails(){
+        return !running_details.equals("");
+    }
 
     String garageLat;
     String garageLng;

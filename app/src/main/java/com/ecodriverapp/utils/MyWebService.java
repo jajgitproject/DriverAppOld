@@ -11,6 +11,8 @@ import com.ecodriverapp.request.SoapBody;
 import com.ecodriverapp.request.SoapEnvelop;
 import com.ecodriverapp.request.SoapRequestData;
 import com.ecodriverapp.response.SoapResponseEnvelope;
+
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -110,7 +112,7 @@ public class MyWebService  extends IntentService {
         data.setType("version");
         body.setVersion(data);
         envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.versionUpdate(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {

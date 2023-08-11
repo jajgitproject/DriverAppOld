@@ -54,4 +54,5 @@ public class SPreferenceKey {
     public static final String SIGN = "sign";
     public static final String IS_LAT_LNG_REQUIRED = "is_lat_long";
     public static final String IS_RUNNING_DETAILS_REQUIRED = "is_running_details_required";
+    public static final String ADD_STOP = "add_stop";
 }

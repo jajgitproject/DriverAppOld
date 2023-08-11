@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "ecodriverapp",
+  "private_key_id": "cb2dfe1ae4542f63cba88438b89fa8ef31b6e897",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQCdF7xuMXv4GzRQ\noX950+K+7BP/scPD3a62utcsTxtLpJAbz7uc9ZfqznTPtRSGW/O4+dxM1Zz1Ko7+\nl2i/auSMC/J8PpVxSX39FtENEfY7apm3uMvPUWMt7hEcDemckGF9SyzdEbGF2Omv\nW409hvCNomnJ3m92Dje81Ec7oPq6vNaXKO8hPeoKlUL0NUEthZksLROreeNA+lxU\n52rl3klyjzo3ATQ+3KEp6EzE48IDlY7VIavS+3T8/Hkw52akeZSKbjT3jjpThSTF\nusZusoEbv1MBV112gvvU/7qxOkcF78MmQavuCSFGLCH2SFXM5iz8VeN84DFKu4am\nqcC+mHFDAgMBAAECggEAEHOtbL7q9ENpGa6oKoqZuxP/Ti6ASZF8XC+6HC5WtffQ\njdEWHWyNEe64Rg55TU7w+eTVAQj4DKb93cTel/lqYQ5ZQVDOltQzCR/sGdnRN0zF\nN3v3gElOQT+m9BCy8A4g353RX3+cX1+lrZNBefmZVMP3H0iX1L3NcY2rvh9wUsEN\nAy9nmppsHAvfxXsjzvD3w44oXJdP2KjSW+V1WFb1isnvr/qtg1pPuDAlsgCU5oYL\ndyoxCLiXfdM2Wmwr6hUS0ED6GF1wfR/ugeWIdvQ9SNm8mZfBIBXqGfxtWI0sdJZu\nC+hS2U/C6TsyTGqsAiTE7JVCKV1uK7jHsBJa1GAx+QKBgQDVxLsggV+KgvoAZY0/\ncOJYWEV7Seqg6/oAGyL1vPZuFG4EGz2pUwOVyzqQ4YfnkvNZFZggdaFxGjQKIQ7Y\nX40OXlvQl+2qMbY77ElcbOA9YCIu3HuCx5ZRit2PPLVY0/hQv4ncmB0Mhk+oO1+C\nzvGYZTi5ie0E0uDdC7cYAMswywKBgQC8IKXDXCba+JqKGgbA49QR1Jj9v/TOq29c\nVFS4YTJiXH1Iws+zzLD21j6pn/MadZiuNyE/6ZvgeUtiE6/QHFfkeEfwqPlSI57F\nRdTp56+a6lRpFBRtpXe+yflQsuHN2PBRXFEGDEDHOWny1b89JrGlMZk6oreDVNBV\nihZWzlyKaQKBgDMrzL+TOJOnlsDRjmZJV2VefANvRkMPOeEcndnFShg/u7Yv7yrB\nPHJ3G6Xi1u2QN8Bzct8SSXsRkrN6Blu1Q8bUv5XHSJUdIUpm3YjKZ0NJ5+Tf0pET\nxd/vJepL1f1VgHOT5iRwJUQCQr86tzpQ33Rjhpijc6Fb+YfwbfvI9NrRAoGAUk32\nN4IZfbNF6SV5zund3e8k/977O2/FSJ+ccQ4U/PN53Fteg0sKIPOadpuDwA+yvIVi\nBpQtngdy83WpdWLxEQOOdbt3WHg8/hGPFMZIDX53b4FZbp71xIKYkLWyFFzUxsOc\nrwitTnvP3m2lPRuwnJUWdJC7uLlibAn9u/yMgAECgYAYxEn95j0PD4OCaZJyT63h\nkMwlfKDA+SPxW2WQHe+zXazZNjgYYf+1JzmaJMHpZFFeEkEAfBeHxgRqAf7S1+P5\nkpNSg2GmsBlSUkU3LGJAM+hv1auoBxsMwokI+A1Eupwg3ZRfRz07dvyHWR+6+ldi\nRJ4R9b3Y5Xx6E3vwopECAQ==\n-----END PRIVATE KEY-----\n",
+  "client_email": "app-distribution@ecodriverapp.iam.gserviceaccount.com",
+  "client_id": "108691400953896562983",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/app-distribution%40ecodriverapp.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}

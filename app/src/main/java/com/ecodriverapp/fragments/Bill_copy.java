@@ -42,6 +42,7 @@ import com.ecodriverapp.utils.UploadImage;
 
 import java.util.Calendar;
 
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -169,7 +170,7 @@ public class Bill_copy extends Fragment {
         envelop.setBody(body);
 
 
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         service.requestBill(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
@@ -250,7 +251,7 @@ public class Bill_copy extends Fragment {
         data.setBookingNo(booking_id);
         body.setTncStatus(data);
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
 
 
         Call<SoapResponseEnvelope> call = service.requestCheckTNC(envelope);
@@ -377,7 +378,7 @@ public class Bill_copy extends Fragment {
         body.setTncCreateBooking(data);
 
         envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService();
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
         Call<SoapResponseEnvelope> call = service.requestUpdateTimeDateTNC(envelope);
 
         call.enqueue(new retrofit2.Callback<SoapResponseEnvelope>() {
