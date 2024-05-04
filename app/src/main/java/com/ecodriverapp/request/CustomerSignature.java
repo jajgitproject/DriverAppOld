@@ -17,6 +17,11 @@ public class CustomerSignature {
 
     @Element(name = "rating", required = false)
     String rating;
+    @Element(name = "GpsPickUPToEndKM", required = false)
+    String GpsPickUPToEndKM;
+
+    @Element(name = "ActualTime", required = false)
+    String actual_time;
 
     public String getBookingNumber() {
         return BookingNumber;
@@ -52,5 +57,23 @@ public class CustomerSignature {
     public CustomerSignature setRating(String rating) {
         this.rating = rating;
         return this;
+    }
+
+    public String getGpsPickUPToEndKM() {
+        return GpsPickUPToEndKM;
+    }
+
+    public CustomerSignature setGpsPickUPToEndKM(String gpsPickUPToEndKM) {
+        GpsPickUPToEndKM = gpsPickUPToEndKM;
+        return this;
+    }
+
+    public CustomerSignature setActual_time(String actual_time) {
+        this.actual_time = actual_time;
+        return this;
+    }
+
+    public String getActual_time() {
+        return actual_time;
     }
 }

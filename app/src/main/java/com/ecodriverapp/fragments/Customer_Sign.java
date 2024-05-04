@@ -366,7 +366,7 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
             mListener.onSignatureUpload();
             try {
                 ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, false).show();
-                sendSignature();
+                sendSignature(distance);
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -468,14 +468,16 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
     }
 
 
-    private void sendSignature() throws Exception {
+    private void sendSignature(String distance) throws Exception {
         SoapEnvelop envelop = new SoapEnvelop();
         SoapBody body = new SoapBody();
         body.setCustomerSignature(new CustomerSignature()
                 .setBookingNumber(booking_id)
                 .setToken(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.TOKEN))
                 .setRating("3")
+                .setGpsPickUPToEndKM(distance)
                 .setImage(signature())
+                .setActual_time(getTime())
         );
         envelop.setBody(body);
         ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
