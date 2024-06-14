@@ -49,7 +49,7 @@ public class ClientConnection {
 
             HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
             // set your desired log level
-            logging.setLevel(level);
+            logging.setLevel(HttpLoggingInterceptor.Level.BODY);
 
             Strategy strategy = new AnnotationStrategy();
 

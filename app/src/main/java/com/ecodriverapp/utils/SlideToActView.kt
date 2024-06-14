@@ -492,7 +492,7 @@ class SlideToActView @JvmOverloads constructor(
     }
 
     private fun invalidateArea() {
-        invalidate(mOuterRect.left.toInt(), mOuterRect.top.toInt(), mOuterRect.right.toInt(), mOuterRect.bottom.toInt())
+        invalidate()
     }
 
     /**

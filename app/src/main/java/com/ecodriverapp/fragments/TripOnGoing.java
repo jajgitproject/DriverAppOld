@@ -11,6 +11,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.location.Location;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -152,6 +153,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
         }
         UploadImage.getInstance().uploadPhotos(booking_id, getActivity());
+        playInstructions();
     }
 
 
@@ -627,6 +629,20 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
     @Override
     public void onMapLoaded() {
         map_loaded = true;
+    }
+
+
+    private void playInstructions(){
+        MediaPlayer mPlayer = MediaPlayer.create(getActivity(), R.raw.instruction);
+        mPlayer.start();
+        mPlayer.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+            @Override
+            public void onCompletion(MediaPlayer mp) {
+                mp.stop();
+                mp.reset();
+                mp.release();
+            }
+        });
     }
 
 

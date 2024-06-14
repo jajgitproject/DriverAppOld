@@ -258,7 +258,6 @@
                     android:layout_weight="1"
                     android:background="@color/white"
                     android:ellipsize="end"
-                    android:maxLines="1"
                     android:padding="@dimen/dp_10"
                     android:textAppearance="@style/TextAppearance.Widget.AppCompat.Toolbar.Title"
                     android:textSize="@dimen/sp_15" />

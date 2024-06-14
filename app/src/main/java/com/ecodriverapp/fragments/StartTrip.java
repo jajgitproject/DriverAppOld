@@ -25,7 +25,6 @@ import com.ecodriverapp.R;
 import com.ecodriverapp.callbacks.HomeTitleChangeListener;
 import com.ecodriverapp.callbacks.MyLocationListener;
 import com.ecodriverapp.databaseHandler.DatabaseHandler;
-import com.ecodriverapp.gpsTracker.LocationUpdatesService;
 import com.ecodriverapp.network.ClientConnection;
 import com.ecodriverapp.network.ClientService;
 import com.ecodriverapp.request.SoapBody;
@@ -51,7 +50,6 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Locale;
-import java.util.Objects;
 
 import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
@@ -118,6 +116,7 @@ public class StartTrip extends Fragment implements View.OnClickListener, MyLocat
             booking_id = SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.BOOKING_ID);
         }
         UploadImage.getInstance().uploadPhotos(booking_id, getActivity());
+
     }
 
     @Override
@@ -217,6 +216,7 @@ public class StartTrip extends Fragment implements View.OnClickListener, MyLocat
     @Override
     public void onDetach() {
         mListener = null;
+
         super.onDetach();
     }
 
@@ -292,6 +292,7 @@ public class StartTrip extends Fragment implements View.OnClickListener, MyLocat
         calendar.setTimeInMillis(milliSeconds);
         return formatter.format(calendar.getTime());
     }
+
     private void serviceStartTrip(View view, final String meter_reading, String address, String distance) throws Exception {
         if (!ClientConnection.getInstance().isNetworkAvailable(getActivity())) {
             Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
@@ -473,7 +474,7 @@ public class StartTrip extends Fragment implements View.OnClickListener, MyLocat
         dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.parseColor("#00000000")));
         dialog.setCancelable(false);
         ((TextView) dialog.findViewById(R.id.otp_title)).setText(R.string.start_otp);
-         dialog.findViewById(R.id.btn_skip_otp).setVisibility(View.GONE);
+        dialog.findViewById(R.id.btn_skip_otp).setVisibility(View.GONE);
         final EditText otp = dialog.findViewById(R.id.edt_otp);
         dialog.findViewById(R.id.btn_submit).setOnClickListener(new View.OnClickListener() {
             @Override

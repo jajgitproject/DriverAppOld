@@ -146,7 +146,7 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
             if (duty.isAppBased()) {
                 value = value + ((value * 10) / 100);
             } else {
-                value = value + ((value * 30) / 100);
+                value = value + ((value * 15) / 100);
             }
             actual_Drive = String.valueOf(Math.round(value));
         }
@@ -433,7 +433,7 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
             if (duty.isAppBased()) {
                 value = value + ((value * 10) / 100);
             } else {
-                value = value + ((value * 30) / 100);
+                value = value + ((value * 15) / 100);
             }
             actual_Drive = String.valueOf(Math.round(value));
         }
