@@ -178,7 +178,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
 
         }
     };
-    private boolean endTripSending = false;
+
     /**
      * Used to check whether the bound activity has really gone away and not unbound as part of an
      * orientation change. We create a foreground service notification only if the former takes
@@ -198,8 +198,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
      * Callback for changes in location.
      */
     private LocationCallback mLocationCallback;
-    private int count = 1;
-    private int error = 1;
+
     private Handler mServiceHandler;
     /**
      * The current location.
@@ -218,14 +217,6 @@ public class LocationUpdatesService extends Service implements LocationListener 
             @Override
             public void onLocationResult(LocationResult locationResult) {
                 Location location = locationResult.getLastLocation();
-                try {
-                    if (!endTripSending) {
-                        endTripSending = true;
-                        sendEndTripData();
-                    }
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
 
                 if (location != null && !location.isFromMockProvider() && location.getAccuracy() < 60) {
                     onNewLocation(locationResult.getLastLocation());
@@ -370,15 +361,8 @@ public class LocationUpdatesService extends Service implements LocationListener 
             mFusedLocationClient.requestLocationUpdates(mLocationRequest, mLocationCallback, Looper.myLooper());
             mLocationManager = (LocationManager) getApplicationContext().getSystemService(Context.LOCATION_SERVICE);
             assert mLocationManager != null;
-//            try {
-//                Log.d(TAG, "Removing Test providers");
-//                mLocationManager.removeTestProvider(LocationManager.GPS_PROVIDER);
-//            } catch (IllegalArgumentException error) {
-//                Log.d(TAG, "Got exception in removing test  provider");
-//            }
             mLocationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, LOCATION_INTERVAL, LOCATION_DISTANCE, this, null);
             registerScreenReceiver();
-            endTripSending = false;
 
         } catch (SecurityException unlikely) {
             Utils.setRequestingLocationUpdates(this, false);
@@ -692,31 +676,6 @@ public class LocationUpdatesService extends Service implements LocationListener 
         }
     }
 
-    private boolean matchCase(String address) {
-
-        String value = SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.ADDRESS);
-        String newValue;
-        if (address.contains(",")) {
-            newValue = address.toLowerCase().replace(",", "");
-        } else {
-            newValue = address.toLowerCase();
-        }
-
-        if (!newValue.equals(value)) {
-            String store;
-            if (value.trim().equals("")) {
-                store = address;
-            } else {
-                store = value + ", " + address;
-            }
-
-            SharedPreferenceWriter.getInstance(this).writeStringValue(SPreferenceKey.ADDRESS, store);
-            return true;
-        } else {
-            return false;
-        }
-    }
-
     private void recordTripRoute(final Location location) {
         if (SharedPreferenceWriter.getInstance(this).getBoolean(SPreferenceKey.PATH_RECORDING)) {
             DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
@@ -786,353 +745,7 @@ public class LocationUpdatesService extends Service implements LocationListener 
         });
     }
 
-    private void sendEndTripData() {
 
-        EndTrip trip = new DatabaseHandler(this).getEndTrip();
-        if (trip.getBookingNo() != null && ClientConnection.getInstance().isNetworkAvailable(this)) {
-            trip.setToken(SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getString(SPreferenceKey.TOKEN));
-            if (trip.hasData()) {
-                try {
-                    serviceEndTripStatus(trip);
-                } catch (Exception e) {
-                    endTripSending = true;
-                    e.printStackTrace();
-                }
-            } else {
-                try {
-                   if(!SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getBoolean(SPreferenceKey.GTRACK) && SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getBoolean(SPreferenceKey.IS_RUNNING_DETAILS_REQUIRED)){
-                        getAddresses(trip);
-                    }else {
-                       DatabaseHandler db=new DatabaseHandler(this);
-                       List<LatLng> mapPoints = db.getRecodedLine(trip.getBookingNo());
-                       db.close();
-                       int size = mapPoints.size();
-                       String count = String.valueOf(size);
-                       getDistance(trip, "",  count);
-                   }
-
-                } catch (IOException e) {
-                    endTripSending = true;
-                    e.printStackTrace();
-                }
-            }
-        } else {
-            endTripSending = false;
-        }
-    }
-
-    private void getAddresses(EndTrip trip) throws IOException {
-        String isFromStop="";
-        StringBuilder running_details = new StringBuilder();
-        DatabaseHandler db =new DatabaseHandler(this);
-        List<Location> way_points = db.getRecodedWayPoints(trip.getBookingNo());
-        List<Location> stops = new ArrayList<>();
-        int size = way_points.size();
-        String count = String.valueOf(size);
-
-        if (size > 15) {
-            for (int i = 2; i <= 15; i++) {
-                float value = 17f / i;
-                int index = Math.round(size / value);
-                if (index == size) {
-                    index = index - 1;
-                }
-                stops.add( way_points.get(index));
-            }
-        } else {
-            stops.addAll(way_points);
-        }
-
-
-        HashSet<Location> hashSet = new HashSet<>(stops);
-        stops.clear();
-        stops.addAll(hashSet);
-        List<Location> stopList = db.getStops(trip.getBookingNo());
-        stops.addAll(stopList);
-
-        Collections.sort(stops, new Comparator<Location>() {
-            @Override
-            public int compare(Location o1, Location o2) {
-                return (int) (o1.getTime()-o2.getTime());
-            }
-        });
-
-        Geocoder geocoder = new Geocoder(this);
-
-        for (int i = 1; i <= (stops.size()-1); i++) {
-            Location stop =stops.get(i);
-            String address;
-            String dateTime;
-            List<Address> addresses= new ArrayList<>();
-            try {
-                addresses = geocoder.getFromLocation(stop.getLatitude(), stop.getLongitude(), 1);
-            }catch (Exception e){
-                e.printStackTrace();
-            }
-            if (addresses!=null && addresses.size()>0){
-                 address= addresses.get(0).getAddressLine(0).replaceAll(",", "");
-            }else {
-                address=LocationUtils.getAddress(stop);
-            }
-
-                if(stop.getProvider().equals(STOP)){
-                    isFromStop="*";
-                }else {
-                    isFromStop="";
-                }
-                dateTime=LocationUtils.getDateTime(stop.getTime());
-
-
-
-
-            if (i == 1) {
-                running_details = new StringBuilder(LocationUtils.getSymbol(i)+": "+dateTime+"- "+isFromStop+address);
-            } else {
-                running_details.append(",\n").append(LocationUtils.getSymbol(i)).append(": ").append(dateTime).append("- ").append(isFromStop).append(address);
-            }
-//            String marker_waypoint = "color:blue|label:"+ LocationUtils.getSymbol(i) +"|" + stop.getLatitude() + "," + stop.getLongitude();
-            String marker_stop = "color:yellow|label:"+ LocationUtils.getSymbol(i) +"|" + stop.getLatitude() + "," + stop.getLongitude();
-            String marker= isFromStop.equals("") ? "": marker_stop;
-            trip.setMap(trip.getMap()+"&markers=" +marker);
-
-            if (i>=62){
-                break;
-            }
-        }
-        db.close();
-        getDistance(trip, running_details.toString(), count);
-    }
-
-    private void getDistance(EndTrip trip, String running_details, String data_count) {
-
-
-        Thread thread = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-
-                    URL url = new URL("https://maps.googleapis.com/maps/api/distancematrix/json?units=metric&origins=" + trip.getLat() + "," + trip.getLon() + "&destinations=" + trip.getGarageLat() + "," + trip.getGarageLng() + "&key=" + BuildConfig.MAP_KEY);
-                    final HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                    conn.setRequestMethod("POST");
-
-                    BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
-
-                    StringBuilder result = new StringBuilder();
-
-
-                    String str;
-                    while ((str = br.readLine()) != null) {
-                        result.append(str);
-                    }
-
-                    JSONObject jsonObject = new JSONObject(result.toString());
-                    JSONArray array_destination = jsonObject.getJSONArray("destination_addresses");
-                    JSONArray array_origins = jsonObject.getJSONArray("origin_addresses");
-                    JSONArray rows = jsonObject.getJSONArray("rows");
-                    JSONArray elements = rows.getJSONObject(0).getJSONArray("elements");
-                    JSONObject distance = elements.getJSONObject(0).getJSONObject("distance");
-                    JSONObject duration = elements.getJSONObject(0).getJSONObject("duration");
-                    String total_distance = "1";
-                    String total_duration = "1";
-                    String address = "1";
-
-                    if (distance.getInt("value") > 1000) {
-                        total_distance = String.valueOf(distance.getInt("value") / 1000);
-                    }
-                    address = array_origins.getString(0);
-                    total_duration = String.valueOf(duration.getInt("value") / 60);
-                    trip.setFromgaragekm(total_distance);
-                    trip.setGarageInTime(total_duration);
-                    trip.setAddress(address);
-                    trip.setRunning_details(running_details);
-                    trip.setCount(data_count);
-                    DatabaseHandler databaseHandler = new DatabaseHandler(LocationUpdatesService.this);
-                    databaseHandler.deleteEndTrip(trip.getBookingNo());
-                    databaseHandler.recordEndTrip(trip);
-                    databaseHandler.close();
-                    SharedPreferenceWriter.getInstance(LocationUpdatesService.this).writeStringValue(SPreferenceKey.ADDRESS, "");
-                    serviceEndTripStatus(trip);
-                    Log.e(TAG, "Distance matrix API called" + count);
-                    count++;
-
-                } catch (Exception e) {
-                    Log.e(TAG, "Distance matrix API ERROR" + error);
-                    error++;
-                    endTripSending = false;
-                    e.printStackTrace();
-                }
-            }
-        });
-        thread.start();
-        try {
-            thread.join();
-        } catch (InterruptedException e) {
-            Log.e(TAG, "Distance matrix API ERROR" + error);
-            error++;
-            endTripSending = false;
-            e.printStackTrace();
-        }
-    }
-
-
-    private void serviceEndTripStatus(EndTrip trip) throws Exception {
-
-        Log.e(TAG, "End trip service called");
-
-
-        SoapEnvelop envelop = new SoapEnvelop();
-        SoapBody body = new SoapBody();
-        body.setEndTrip(trip);
-        envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.BODY);
-        service.endTheTrip(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
-            @Override
-            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
-                if (response.isSuccessful() && response != null && response.body() != null && response.body().getBody() != null && response.body().getBody().getEndTripReadingResponse() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus().equalsIgnoreCase("SUCCESS")) {
-//
-                    new DatabaseHandler(LocationUpdatesService.this).deleteEndTrip(trip.getBookingNo());
-                    new DatabaseHandler(LocationUpdatesService.this).deleteRecordedPath(trip.getBookingNo());
-                    new DatabaseHandler(LocationUpdatesService.this).deleteStops(trip.getBookingNo());
-//
-                    endTripSending = false;
-                    EndTrip trip1 = new DatabaseHandler(LocationUpdatesService.this).getEndTrip();
-                    try {
-//                        sendSignature(trip);
-                        sendLatLon(trip.getBookingNo());
-                        callGTrackService(trip.getBookingNo());
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                    if (trip1.getBookingNo() == null && !SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getBoolean(SPreferenceKey.LOCATION_OUT)) {
-                        removeLocationUpdates();
-                    }
-                    FirebaseAnalytics mFirebaseAnalytics = FirebaseAnalytics.getInstance(LocationUpdatesService.this);
-                    Bundle fBundle = new Bundle();
-                    fBundle.putString(FirebaseAnalytics.Param.ITEM_ID, "endTrip");
-                    fBundle.putString(FirebaseAnalytics.Param.ITEM_NAME, trip.getBookingNo());
-                    fBundle.putString(FirebaseAnalytics.Param.CONTENT_TYPE, "text");
-                    mFirebaseAnalytics.logEvent(FirebaseAnalytics.Event.SELECT_CONTENT, fBundle);
-
-                } else {
-                    endTripSending = false;
-                }
-
-            }
-
-            @Override
-            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
-                endTripSending = false;
-            }
-        });
-
-    }
-
-
-    private void sendSignature(EndTrip trip) throws Exception {
-        SoapEnvelop envelop = new SoapEnvelop();
-        SoapBody body = new SoapBody();
-        body.setCustomerSignature(new CustomerSignature().setBookingNumber(trip.getBookingNo()).setToken(trip.getToken()).setRating("3").setImage(trip.getImage()));
-        envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
-        service.requestCustomerSign(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
-
-            @Override
-            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
-                if (response.isSuccessful() && response != null && response.body() != null && response.body().getBody() != null && response.body().getBody().getSignatureUploadData() != null && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData() != null && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData().getStatus() != null && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData().getStatus().equalsIgnoreCase("SUCCESS")) {
-
-                } else {
-                    try {
-//                        sendSignature(trip);
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                }
-
-            }
-
-            @Override
-            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
-                try {
-//                    sendSignature(trip);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }
-
-        });
-
-    }
-
-    private void sendLatLon(String bookingId) throws Exception {
-        Log.e(TAG, "End trip service called");
-        String token = SharedPreferenceWriter.getInstance(LocationUpdatesService.this).getString(SPreferenceKey.TOKEN);
-        LatLon latLon = new DatabaseHandler(this).getLatLon(bookingId, token);
-        SoapEnvelop envelop = new SoapEnvelop();
-        SoapBody body = new SoapBody();
-        body.setLatLonArray(latLon);
-        envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
-        service.latLon(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
-            @Override
-            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
-                if (response.isSuccessful() && response != null && response.body() != null && response.body().getBody() != null && response.body().getBody().getSaveLatLonArrayResponse() != null && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult() != null && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult().getStatus() != null && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult().getStatus().equalsIgnoreCase("SUCCESS")) {
-                    new DatabaseHandler(LocationUpdatesService.this).deleteLatLon(bookingId);
-                } else if (k <= 10) {
-                    k++;
-                    try {
-                        sendLatLon(bookingId);
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                } else {
-                    k = 0;
-                    new DatabaseHandler(LocationUpdatesService.this).deleteLatLon(bookingId);
-                }
-            }
-
-            @Override
-            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
-                if (k <= 10) {
-                    k++;
-                    try {
-                        sendLatLon(bookingId);
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                } else {
-                    k = 0;
-                    new DatabaseHandler(LocationUpdatesService.this).deleteLatLon(bookingId);
-                }
-            }
-        });
-    }
-
-    private void callGTrackService(String booking_no) throws Exception {
-        SoapEnvelop envelope = new SoapEnvelop();
-        SoapBody body = new SoapBody();
-        SoapRequestData data = new SoapRequestData();
-        data.setToken(SharedPreferenceWriter.getInstance(this).getString(SPreferenceKey.TOKEN));
-        data.setBookingNo(booking_no);
-        data.setTripstatus(getString(R.string.end_the_trip));
-        body.setSendData(data);
-        envelope.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
-
-
-        service.gTrack(envelope).enqueue(new Callback<SoapResponseEnvelope>() {
-            @Override
-            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
-
-
-            }
-
-            @Override
-            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
-
-
-            }
-        });
-    }
 
     /**
      * Class used for the client Binder.  Since this service runs in the same process as its

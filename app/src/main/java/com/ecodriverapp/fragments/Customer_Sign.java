@@ -331,51 +331,7 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
     }
 
 
-    private void serviceEndTripStatus(final int reading, String distance, String map_url, String count) throws Exception {
-        double lat = myLocation.getLatitude();
-        double lon = myLocation.getLongitude();
 
-        EndTrip trip = new EndTrip();
-        trip.setToken(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.TOKEN));
-        trip.setBookingNo(booking_id);
-        trip.setMeterreading(String.valueOf(reading));
-        trip.setFromgaragekm("0");
-        trip.setLat(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LAT));
-        trip.setLon(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LNG));
-        trip.setGpsPickUPToEndKM(distance);
-        trip.setAddress("XXX000MMM");
-        trip.setGarageInTime("0");
-        trip.setImage(signature());
-        trip.setMap(map_url);
-        trip.setGarageLat(duty.getGarageLat());
-        trip.setGarageLng(duty.getGarageLon());
-        trip.setActual_time(getTime());
-        trip.setLog("");
-        trip.setRunning_details("");
-        boolean recorded = new DatabaseHandler(getActivity()).recordEndTrip(trip);
-        SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.TRIP_STATUS, "EndTrip");
-        if (recorded) {
-            SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.PATH_RECORDING, false);
-            SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.TRACKING_STARTED, false);
-            SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.IS_LAT_LNG_REQUIRED, false);
-            SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.LOCATION_OUT, false);
-            SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.TNC_BOOKING_NO, "");
-            SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.BOOKING_STATUS, "");
-            new DatabaseHandler(getActivity()).deleteDuty(booking_id);
-            mListener.onTripComplete();
-            mListener.onSignatureUpload();
-            try {
-                ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, false).show();
-                sendSignature(distance);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        } else {
-            Toast.makeText(getActivity(), "Something went wrong, Please try again", Toast.LENGTH_SHORT).show();
-        }
-
-
-    }
 
     @Override
     public void onLocationUpdate(Location location) {
@@ -383,89 +339,7 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
     }
 
 
-    private void route() {
-        Date date = new Date();
-        CharSequence format = android.text.format.DateFormat.format("yyyy-MM-dd_hh.mm.ss", date);
-        View rootView = getActivity().getWindow().getDecorView().findViewById(android.R.id.content);
-        View screenView = rootView.getRootView();
-        screenView.setDrawingCacheEnabled(true);
-        Bitmap bm = Bitmap.createBitmap(screenView.getDrawingCache());
-        screenView.setDrawingCacheEnabled(false);
-        final String dirPath = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath() + "/Eco";
-        File dir = new File(dirPath);
-        if (!dir.exists()) {
-            dir.mkdirs();
-        }
-        try {
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            bm.compress(Bitmap.CompressFormat.JPEG, 40, bytes);
-            File file = new File(dirPath, booking_id + "_" + format + ".jpeg");
-            file.createNewFile();
-            FileOutputStream fo = new FileOutputStream(file);
-            fo.write(bytes.toByteArray());
-            fo.flush();
-            fo.close();
-            Toast.makeText(getActivity(), "Screenshot taken", Toast.LENGTH_SHORT).show();
-        } catch (Exception e) {
-            e.printStackTrace();
-            Toast.makeText(getActivity(), "Screenshot not taken", Toast.LENGTH_SHORT).show();
-        }
 
-
-        if (myLocation == null) {
-            Toast.makeText(getActivity(), "Please wait for GPS initialization & Retry", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        String lat = SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LAT);
-        String lng = SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LNG);
-
-        DatabaseHandler databaseHandler = new DatabaseHandler(getActivity());
-
-
-        List<LatLng> mapPoints = databaseHandler.getRecodedLine(booking_id);
-        distance = databaseHandler.getLastLocation(booking_id).getDistance();
-        String actual_Drive = "1";
-        if (distance > 1000) {
-            double m = distance / 1000;
-            long value = Math.round(m);
-
-            if (duty.isAppBased()) {
-                value = value + ((value * 10) / 100);
-            } else {
-                value = value + ((value * 15) / 100);
-            }
-            actual_Drive = String.valueOf(Math.round(value));
-        }
-        mapPoints.add(new LatLng(myLocation.getLatitude(), myLocation.getLongitude()));
-
-
-        List<LatLng> way_points = PolyUtil.simplify(mapPoints, 1);
-
-        String polyline = PolyUtil.encode(way_points);
-        String count = String.valueOf(mapPoints.size());
-
-        String marker_start = "color:green|label:S|" + mapPoints.get(0).latitude + "," + mapPoints.get(0).longitude;
-        String marker_dest = "color:red|label:E|" + lat + "," + lng;
-        String STATIC_MAP_API_URL = "https://maps.googleapis.com/maps/api/staticmap?size=640x340&maptype=roadmap&key=" + BuildConfig.MAP_KEY + "&path=weight:5|color:0x000000|geodesic:true|enc:" + polyline + "&markers=" + marker_start + "&markers=" + marker_dest;
-
-
-        if (reading == null) {
-            try {
-                serviceEndTripStatus(duty.getMeterReading() + Integer.parseInt(actual_Drive), actual_Drive, STATIC_MAP_API_URL, count);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        } else {
-            try {
-                serviceEndTripStatus(Integer.parseInt(reading), actual_Drive, STATIC_MAP_API_URL, count);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-
-
-    }
 
 
     private void sendSignature(String distance) throws Exception {

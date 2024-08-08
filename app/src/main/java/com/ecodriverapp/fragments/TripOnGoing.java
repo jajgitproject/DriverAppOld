@@ -1,5 +1,8 @@
 package com.ecodriverapp.fragments;
 
+import static com.ecodriverapp.utils.LocationUtils.STOP;
+import static com.ecodriverapp.utils.LocationUtils.getSymbol;
+
 import android.Manifest;
 import android.app.Activity;
 import android.app.DatePickerDialog;
@@ -8,15 +11,20 @@ import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.location.Address;
+import android.location.Geocoder;
 import android.location.Location;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.View;
@@ -35,13 +43,17 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
+import com.ecodriverapp.BuildConfig;
 import com.ecodriverapp.R;
 import com.ecodriverapp.activity.Home;
 import com.ecodriverapp.callbacks.HomeTitleChangeListener;
 import com.ecodriverapp.callbacks.MyLocationListener;
 import com.ecodriverapp.databaseHandler.DatabaseHandler;
+import com.ecodriverapp.gpsTracker.LocationUpdatesService;
 import com.ecodriverapp.network.ClientConnection;
 import com.ecodriverapp.network.ClientService;
+import com.ecodriverapp.request.EndTrip;
+import com.ecodriverapp.request.LatLon;
 import com.ecodriverapp.request.SoapBody;
 import com.ecodriverapp.request.SoapEnvelop;
 import com.ecodriverapp.request.SoapRequestData;
@@ -65,8 +77,30 @@ import com.google.android.gms.maps.model.LatLngBounds;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.material.navigation.NavigationView;
+import com.google.firebase.analytics.FirebaseAnalytics;
+import com.google.maps.android.PolyUtil;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 import okhttp3.logging.HttpLoggingInterceptor;
@@ -114,6 +148,9 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
     private SupportMapFragment supportMapFragment;
     private Duty d;
     private int last_reading;
+
+    private int count = 1;
+    private int error = 1;
 
     public TripOnGoing() {
         // Required empty public constructor
@@ -259,7 +296,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
             @Override
             public void onSlideComplete(@NonNull SlideToActView view) {
                 ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, true).show();
-               new DatabaseHandler(getActivity()).recordStop(booking_id,myLocation);
+                new DatabaseHandler(getActivity()).recordStop(booking_id, myLocation);
                 ProgressHUD.cancelDialog();
                 view.resetSlider();
             }
@@ -632,7 +669,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
     }
 
 
-    private void playInstructions(){
+    private void playInstructions() {
         MediaPlayer mPlayer = MediaPlayer.create(getActivity(), R.raw.instruction);
         mPlayer.start();
         mPlayer.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
@@ -645,8 +682,417 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
         });
     }
 
+    private void route() {
+        Date date = new Date();
+        CharSequence format = android.text.format.DateFormat.format("yyyy-MM-dd_hh.mm.ss", date);
+        View rootView = getActivity().getWindow().getDecorView().findViewById(android.R.id.content);
+        View screenView = rootView.getRootView();
+        screenView.setDrawingCacheEnabled(true);
+        Bitmap bm = Bitmap.createBitmap(screenView.getDrawingCache());
+        screenView.setDrawingCacheEnabled(false);
+        final String dirPath = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath() + "/Eco";
+        File dir = new File(dirPath);
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        try {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            bm.compress(Bitmap.CompressFormat.JPEG, 40, bytes);
+            File file = new File(dirPath, booking_id + "_" + format + ".jpeg");
+            file.createNewFile();
+            FileOutputStream fo = new FileOutputStream(file);
+            fo.write(bytes.toByteArray());
+            fo.flush();
+            fo.close();
+            Toast.makeText(getActivity(), "Screenshot taken", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(getActivity(), "Screenshot not taken", Toast.LENGTH_SHORT).show();
+        }
 
 
+        if (myLocation == null) {
+            Toast.makeText(getActivity(), "Please wait for GPS initialization & Retry", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String lat = SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LAT);
+        String lng = SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LNG);
+
+        DatabaseHandler databaseHandler = new DatabaseHandler(getActivity());
 
 
+        List<LatLng> mapPoints = databaseHandler.getRecodedLine(booking_id);
+        double distance = databaseHandler.getLastLocation(booking_id).getDistance();
+        String actual_Drive = "1";
+        if (distance > 1000) {
+            double m = distance / 1000;
+            long value = Math.round(m);
+
+            if (d.isAppBased()) {
+                value = value + ((value * 10) / 100);
+            } else {
+                value = value + ((value * 15) / 100);
+            }
+            actual_Drive = String.valueOf(Math.round(value));
+        }
+        mapPoints.add(new LatLng(myLocation.getLatitude(), myLocation.getLongitude()));
+
+
+        List<LatLng> way_points = PolyUtil.simplify(mapPoints, 1);
+
+        String polyline = PolyUtil.encode(way_points);
+        String count = String.valueOf(mapPoints.size());
+
+        String marker_start = "color:green|label:S|" + mapPoints.get(0).latitude + "," + mapPoints.get(0).longitude;
+        String marker_dest = "color:red|label:E|" + lat + "," + lng;
+        String STATIC_MAP_API_URL = "https://maps.googleapis.com/maps/api/staticmap?size=640x340&maptype=roadmap&key=" + BuildConfig.MAP_KEY + "&path=weight:5|color:0x000000|geodesic:true|enc:" + polyline + "&markers=" + marker_start + "&markers=" + marker_dest;
+
+
+        if (meterReading == null) {
+            try {
+
+                if (!SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.GTRACK) && SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.IS_RUNNING_DETAILS_REQUIRED)) {
+                    getAddresses(trip);
+                } else {
+                    DatabaseHandler db = new DatabaseHandler(getActivity());
+                    List<LatLng> mapPoints = db.getRecodedLine(booking_id);
+                    db.close();
+                    int size = mapPoints.size();
+                    String count = String.valueOf(size);
+                    getDistance(trip, "", count);
+                }
+                serviceEndTripStatus(d.getMeterReading() + Integer.parseInt(actual_Drive), actual_Drive, STATIC_MAP_API_URL, count);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        } else {
+            try {
+                serviceEndTripStatus(Integer.parseInt(meterReading), actual_Drive, STATIC_MAP_API_URL, count);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+
+    }
+
+    private String getTime() {
+        // Create a DateFormatter object for displaying date in specified format.
+        SimpleDateFormat formatter = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault());
+
+        // Create a calendar object that will convert the date and time value in milliseconds to date.
+        Calendar calendar = Calendar.getInstance();
+        long milliSeconds = SharedPreferenceWriter.getInstance(getActivity()).getLong(SPreferenceKey.END_TRIP_TIME);
+        calendar.setTimeInMillis(milliSeconds);
+        return formatter.format(calendar.getTime());
+    }
+
+    private void serviceEndTripStatus(final int reading, String distance, String map_url, String count) throws Exception {
+        double lat = myLocation.getLatitude();
+        double lon = myLocation.getLongitude();
+
+        EndTrip trip = new EndTrip();
+        trip.setToken(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.TOKEN));
+        trip.setBookingNo(booking_id);
+        trip.setMeterreading(String.valueOf(reading));
+        trip.setFromgaragekm("0");
+        trip.setLat(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LAT));
+        trip.setLon(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LNG));
+        trip.setGpsPickUPToEndKM(distance);
+        trip.setAddress("XXX000MMM");
+        trip.setGarageInTime("0");
+        trip.setImage("");
+        trip.setMap(map_url);
+        trip.setGarageLat(d.getGarageLat());
+        trip.setGarageLng(d.getGarageLon());
+        trip.setActual_time(getTime());
+        trip.setLog("");
+        trip.setRunning_details("");
+        boolean recorded = new DatabaseHandler(getActivity()).recordEndTrip(trip);
+        SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.TRIP_STATUS, "EndTrip");
+        if (recorded) {
+            SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.PATH_RECORDING, false);
+            SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.TRACKING_STARTED, false);
+            SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.IS_LAT_LNG_REQUIRED, false);
+            SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.LOCATION_OUT, false);
+            SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.TNC_BOOKING_NO, "");
+            SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.BOOKING_STATUS, "");
+            new DatabaseHandler(getActivity()).deleteDuty(booking_id);
+            mListener.onTripComplete();
+            mListener.onSignatureUpload();
+            try {
+                ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, false).show();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        } else {
+            Toast.makeText(getActivity(), "Something went wrong, Please try again", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+
+    private void getAddresses(EndTrip trip) throws IOException {
+        String isFromStop = "";
+        StringBuilder running_details = new StringBuilder();
+        DatabaseHandler db = new DatabaseHandler(getActivity());
+        List<Location> way_points = db.getRecodedWayPoints(trip.getBookingNo());
+        List<Location> stops = new ArrayList<>();
+        int size = way_points.size();
+        String count = String.valueOf(size);
+
+        if (size > 15) {
+            for (int i = 2; i <= 15; i++) {
+                float value = 17f / i;
+                int index = Math.round(size / value);
+                if (index == size) {
+                    index = index - 1;
+                }
+                stops.add(way_points.get(index));
+            }
+        } else {
+            stops.addAll(way_points);
+        }
+
+
+        HashSet<Location> hashSet = new HashSet<>(stops);
+        stops.clear();
+        stops.addAll(hashSet);
+        List<Location> stopList = db.getStops(trip.getBookingNo());
+        stops.addAll(stopList);
+
+        Collections.sort(stops, new Comparator<Location>() {
+            @Override
+            public int compare(Location o1, Location o2) {
+                return (int) (o1.getTime() - o2.getTime());
+            }
+        });
+
+        Geocoder geocoder = new Geocoder(getActivity());
+
+        for (int i = 1; i <= (stops.size() - 1); i++) {
+            Location stop = stops.get(i);
+            String address;
+            String dateTime;
+            List<Address> addresses = new ArrayList<>();
+            try {
+                addresses = geocoder.getFromLocation(stop.getLatitude(), stop.getLongitude(), 1);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            if (addresses != null && addresses.size() > 0) {
+                address = addresses.get(0).getAddressLine(0).replaceAll(",", "");
+            } else {
+                address = LocationUtils.getAddress(stop);
+            }
+
+            if (stop.getProvider().equals(STOP)) {
+                isFromStop = "*";
+            } else {
+                isFromStop = "";
+            }
+            dateTime = LocationUtils.getDateTime(stop.getTime());
+
+
+            if (i == 1) {
+                running_details = new StringBuilder(LocationUtils.getSymbol(i) + ": " + dateTime + "- " + isFromStop + address);
+            } else {
+                running_details.append(",\n").append(LocationUtils.getSymbol(i)).append(": ").append(dateTime).append("- ").append(isFromStop).append(address);
+            }
+//            String marker_waypoint = "color:blue|label:"+ LocationUtils.getSymbol(i) +"|" + stop.getLatitude() + "," + stop.getLongitude();
+            String marker_stop = "color:yellow|label:" + LocationUtils.getSymbol(i) + "|" + stop.getLatitude() + "," + stop.getLongitude();
+            String marker = isFromStop.equals("") ? "" : marker_stop;
+            trip.setMap(trip.getMap() + "&markers=" + marker);
+
+            if (i >= 62) {
+                break;
+            }
+        }
+        db.close();
+        getDistance(trip, running_details.toString(), count);
+    }
+
+    private void getDistance(EndTrip trip, String running_details, String data_count) {
+
+
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+
+                    URL url = new URL("https://maps.googleapis.com/maps/api/distancematrix/json?units=metric&origins=" + trip.getLat() + "," + trip.getLon() + "&destinations=" + trip.getGarageLat() + "," + trip.getGarageLng() + "&key=" + BuildConfig.MAP_KEY);
+                    final HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("POST");
+
+                    BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
+
+                    StringBuilder result = new StringBuilder();
+
+
+                    String str;
+                    while ((str = br.readLine()) != null) {
+                        result.append(str);
+                    }
+
+                    JSONObject jsonObject = new JSONObject(result.toString());
+                    JSONArray array_destination = jsonObject.getJSONArray("destination_addresses");
+                    JSONArray array_origins = jsonObject.getJSONArray("origin_addresses");
+                    JSONArray rows = jsonObject.getJSONArray("rows");
+                    JSONArray elements = rows.getJSONObject(0).getJSONArray("elements");
+                    JSONObject distance = elements.getJSONObject(0).getJSONObject("distance");
+                    JSONObject duration = elements.getJSONObject(0).getJSONObject("duration");
+                    String total_distance = "1";
+                    String total_duration = "1";
+                    String address = "1";
+
+                    if (distance.getInt("value") > 1000) {
+                        total_distance = String.valueOf(distance.getInt("value") / 1000);
+                    }
+                    address = array_origins.getString(0);
+                    total_duration = String.valueOf(duration.getInt("value") / 60);
+                    trip.setFromgaragekm(total_distance);
+                    trip.setGarageInTime(total_duration);
+                    trip.setAddress(address);
+                    trip.setRunning_details(running_details);
+                    trip.setCount(data_count);
+                    DatabaseHandler databaseHandler = new DatabaseHandler(getActivity());
+                    databaseHandler.deleteEndTrip(trip.getBookingNo());
+                    databaseHandler.recordEndTrip(trip);
+                    databaseHandler.close();
+                    SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.ADDRESS, "");
+                    serviceEndTripStatus(trip);
+                    Log.e("Trip on going", "Distance matrix API called" + count);
+                    count++;
+
+                } catch (Exception e) {
+                    Log.e("Trip on going", "Distance matrix API ERROR" + error);
+                    error++;
+                    endTripSending = false;
+                    e.printStackTrace();
+                }
+            }
+        });
+        thread.start();
+        try {
+            thread.join();
+        } catch (InterruptedException e) {
+            Log.e(TAG, "Distance matrix API ERROR" + error);
+            error++;
+            endTripSending = false;
+            e.printStackTrace();
+        }
+    }
+
+    private void serviceEndTripStatus(EndTrip trip) throws Exception {
+
+        Log.e("Trip on going", "End trip service called");
+
+
+        SoapEnvelop envelop = new SoapEnvelop();
+        SoapBody body = new SoapBody();
+        body.setEndTrip(trip);
+        envelop.setBody(body);
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.BODY);
+        service.endTheTrip(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
+            @Override
+            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
+                if (response.isSuccessful() && response != null && response.body() != null && response.body().getBody() != null && response.body().getBody().getEndTripReadingResponse() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus().equalsIgnoreCase("SUCCESS")) {
+                    new DatabaseHandler(getActivity()).deleteEndTrip(trip.getBookingNo());
+                    new DatabaseHandler(getActivity()).deleteRecordedPath(trip.getBookingNo());
+                    new DatabaseHandler(getActivity()).deleteStops(trip.getBookingNo());
+                    EndTrip trip1 = new DatabaseHandler(getActivity()).getEndTrip();
+                    try {
+                        sendLatLon(trip.getBookingNo());
+                        callGTrackService(trip.getBookingNo());
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                    if (trip1.getBookingNo() == null && !SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.LOCATION_OUT)) {
+                        removeLocationUpdates();
+                    }
+                    FirebaseAnalytics mFirebaseAnalytics = FirebaseAnalytics.getInstance(getActivity());
+                    Bundle fBundle = new Bundle();
+                    fBundle.putString(FirebaseAnalytics.Param.ITEM_ID, "endTrip");
+                    fBundle.putString(FirebaseAnalytics.Param.ITEM_NAME, trip.getBookingNo());
+                    fBundle.putString(FirebaseAnalytics.Param.CONTENT_TYPE, "text");
+                    mFirebaseAnalytics.logEvent(FirebaseAnalytics.Event.SELECT_CONTENT, fBundle);
+
+                } else {
+
+                }
+
+            }
+
+            @Override
+            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
+
+            }
+        });
+
+    }
+
+
+    private void sendLatLon(String bookingId) throws Exception {
+        Log.e("Trip on going", "End trip service called");
+        String token = SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.TOKEN);
+        LatLon latLon = new DatabaseHandler(getActivity()).getLatLon(bookingId, token);
+        SoapEnvelop envelop = new SoapEnvelop();
+        SoapBody body = new SoapBody();
+        body.setLatLonArray(latLon);
+        envelop.setBody(body);
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
+        service.latLon(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
+            @Override
+            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
+                if (response.isSuccessful() && response != null && response.body() != null && response.body().getBody() != null && response.body().getBody().getSaveLatLonArrayResponse() != null && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult() != null && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult().getStatus() != null && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult().getStatus().equalsIgnoreCase("SUCCESS")) {
+                    new DatabaseHandler(getActivity()).deleteLatLon(bookingId);
+                } else {
+                    try {
+                        sendLatLon(bookingId);
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
+
+                try {
+                    sendLatLon(bookingId);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+
+
+            }
+        });
+    }
+
+    private void callGTrackService(String booking_no) throws Exception {
+        SoapEnvelop envelope = new SoapEnvelop();
+        SoapBody body = new SoapBody();
+        SoapRequestData data = new SoapRequestData();
+        data.setToken(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.TOKEN));
+        data.setBookingNo(booking_no);
+        data.setTripstatus(getString(R.string.end_the_trip));
+        body.setSendData(data);
+        envelope.setBody(body);
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
+
+
+        service.gTrack(envelope).enqueue(new Callback<SoapResponseEnvelope>() {
+            @Override
+            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
+
+
+            }
+
+            @Override
+            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
+
+
+            }
+        });
+    }
 }
