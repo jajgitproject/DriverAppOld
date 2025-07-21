@@ -380,6 +380,15 @@ public class LocationUtils {
         return formatter.format(calendar.getTime());
     }
 
+    public static String getExpireTimeInFormat(long timeLeftInMillis) {
+        int minutes = (int) (timeLeftInMillis / 1000) / 60;
+        int seconds = (int) (timeLeftInMillis / 1000) % 60;
+        return String.format(Locale.getDefault(),"%02d:%02d", minutes, seconds);
+    }
+    public static Long getExpireTime(long timeLeftInMillis,Location location) {
+        return timeLeftInMillis-location.getTime();
+    }
+
     public static String getSymbol(int index) {
         char symbol = "0ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz".charAt((index));
         return String.valueOf(symbol);

@@ -43,10 +43,15 @@ public class Splash extends AppCompatActivity {
             @Override
             public void onComplete(@NonNull Task<String> task) {
                 // Get new Instance ID token
-                String token = task.getResult();
-                Log.d(TAG, "Found Device token: " + token);
-                SharedPreferenceWriter.getInstance(getApplicationContext()).writeStringValue(SPreferenceKey.DEVICETOKEN, token);
+                try {
+                    String token = task.getResult();
+                    Log.d(TAG, "Found Device token: " + token);
+                    SharedPreferenceWriter.getInstance(getApplicationContext()).writeStringValue(SPreferenceKey.DEVICETOKEN, token);
+                }catch (Exception e){
+                    Log.d(TAG, "Failed Device token");
+                }
             }
+
         });
 
         if (SharedPreferenceWriter.getInstance(getApplicationContext()).getString(SPreferenceKey.DEVICETOKEN) != null || !SharedPreferenceWriter.getInstance(getApplicationContext()).getString(SPreferenceKey.DEVICETOKEN).equals(""))
@@ -113,7 +118,7 @@ public class Splash extends AppCompatActivity {
                     if (SharedPreferenceWriter.getInstance(Splash.this).getBoolean(SPreferenceKey.LOGGEDIN)) {
                         Splash.this.gotoNextActivity(Home.class);
                     } else {
-                        Splash.this.gotoNextActivity(Login.class);
+                        Splash.this.gotoNextActivity(ConsentActivity.class);
                     }
                 }
             }
@@ -126,7 +131,7 @@ public class Splash extends AppCompatActivity {
                 if (SharedPreferenceWriter.getInstance(Splash.this).getBoolean(SPreferenceKey.LOGGEDIN)) {
                     Splash.this.gotoNextActivity(Home.class);
                 } else {
-                    Splash.this.gotoNextActivity(Login.class);
+                    Splash.this.gotoNextActivity(ConsentActivity.class);
                 }
             }
         });
@@ -143,7 +148,7 @@ public class Splash extends AppCompatActivity {
                 if (SharedPreferenceWriter.getInstance(Splash.this).getBoolean(SPreferenceKey.LOGGEDIN)) {
                     gotoNextActivity(Home.class);
                 } else {
-                    gotoNextActivity(Login.class);
+                    gotoNextActivity(ConsentActivity.class);
                 }
             }
         }

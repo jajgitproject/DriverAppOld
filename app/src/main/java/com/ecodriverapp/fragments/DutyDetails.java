@@ -27,6 +27,7 @@ import com.ecodriverapp.response.SoapResponseEnvelope;
 import com.ecodriverapp.response.SoapResponseResult;
 import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
+import com.ecodriverapp.utils.LocationUtils;
 import com.ecodriverapp.utils.ProgressHUD;
 import com.ecodriverapp.utils.TripStatus;
 
@@ -163,7 +164,7 @@ public class DutyDetails extends Fragment implements View.OnLongClickListener {
     }
 
     private void serviceOnGoOffDuty() throws Exception {
-        if(!ClientConnection.getInstance().isNetworkAvailable(getActivity())){
+        if (!ClientConnection.getInstance().isNetworkAvailable(getActivity())) {
             Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -199,10 +200,17 @@ public class DutyDetails extends Fragment implements View.OnLongClickListener {
     }
 
     private void tripStatus(final String status) throws Exception {
-
+        if (!ClientConnection.getInstance().isNetworkAvailable(getActivity())) {
+            android.widget.Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (LocationUtils.getContext().getLocation() == null || LocationUtils.getContext().getLocation().getLatitude() == 0.0) {
+            android.widget.Toast.makeText(getActivity(), "Please check your location service", Toast.LENGTH_SHORT).show();
+            return;
+        }
         this.status = status;
         SharedPreferenceWriter writer = SharedPreferenceWriter.getInstance(getActivity());
-        new TripStatus(this, writer.getString(SPreferenceKey.TOKEN), duty.getBooking_number(), status, "", new TripStatus.OnResponseListener() {
+        new TripStatus(this, writer.getString(SPreferenceKey.TOKEN), duty.getBooking_number(), status, LocationUtils.getContext().getLocation(), new TripStatus.OnResponseListener() {
             @Override
             public void onError(Call<SoapResponseEnvelope> call, Throwable t) {
                 Toast.makeText(getActivity(), "Please check your GPS setting", Toast.LENGTH_SHORT).show();
@@ -397,7 +405,7 @@ public class DutyDetails extends Fragment implements View.OnLongClickListener {
                             Toast.makeText(getActivity(), msg != null ? msg : "Something went wrong, please try again", Toast.LENGTH_SHORT).show();
                             transactFragment(Photo.newInstance(duty.getBooking_number(), ""));
                         } else if (SharedPreferenceWriter.getInstance(getActivity()).getInt(SPreferenceKey.PHOTO_UPLOADED) != 6) {
-                            Toast.makeText(getActivity(),"Please upload all photos, body temperature & self declaration !", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(getActivity(), "Please upload all photos, body temperature & self declaration !", Toast.LENGTH_SHORT).show();
                             transactFragment(Photo.newInstance(duty.getBooking_number(), ""));
                         } else {
                             String msg = response.body().getBody().getCheckPhotosUploadResponse().getCheckPhotosUploadResult().getMessage();

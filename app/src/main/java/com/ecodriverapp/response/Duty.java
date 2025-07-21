@@ -105,11 +105,11 @@ public class Duty implements Serializable {
     }
 
     public boolean isStartOTP() {
-        return getStartOtp() != null && !getStartOtp().trim().equalsIgnoreCase("N/A") && getStartOtp().trim().length() == 6;
+        return getStartOtp() != null && !getStartOtp().trim().equalsIgnoreCase("N/A") && getStartOtp().trim().length() >=4;
     }
 
     public boolean isEndOTP() {
-        return getEndOtp() != null && !getEndOtp().trim().equalsIgnoreCase("N/A") && getEndOtp().trim().length() == 6;
+        return getEndOtp() != null && !getEndOtp().trim().equalsIgnoreCase("N/A") && getEndOtp().trim().length() >=4;
     }
 
     public String getEndOtp() {
@@ -137,7 +137,7 @@ public class Duty implements Serializable {
     }
 
     public boolean isAppBased() {
-        return app_Based.equalsIgnoreCase("yes");
+          return app_Based.equalsIgnoreCase("yes");
     }
 
     public String getLatLonRequired() {

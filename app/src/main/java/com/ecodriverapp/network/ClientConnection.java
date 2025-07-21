@@ -85,6 +85,15 @@ public class ClientConnection {
                     return hv.verify("ecodriverappuat.com", session);
                 }
             });
+            httpClient.hostnameVerifier(new HostnameVerifier() {
+                @Override
+                public boolean verify(String hostname, SSLSession session) {
+                    //return true;
+                    HostnameVerifier hv =
+                            HttpsURLConnection.getDefaultHostnameVerifier();
+                    return hv.verify("datesting.ecoserp.in", session);
+                }
+            });
             // add logging as last interceptor
             httpClient.addInterceptor(logging)
                     .connectTimeout(2, TimeUnit.MINUTES)

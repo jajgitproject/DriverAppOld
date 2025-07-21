@@ -237,6 +237,18 @@ public class SoapResponseBody {
     @Namespace(reference = "http://tempuri.org/")
     private SoapResponseResponse saveLatLonArrayResponse ;
 
+    public SoapResponseResponse getResendOtpResponse() {
+        return resendOtpResponse;
+    }
+
+    public void setResendOtpResponse(SoapResponseResponse resendOtpResponse) {
+        this.resendOtpResponse = resendOtpResponse;
+    }
+
+    @Element(name = "ResendOtpResponse", required = false)
+    @Namespace(reference = "http://tempuri.org/")
+    private SoapResponseResponse resendOtpResponse ;
+
     public SoapResponseResponse getLocationOutStatusResponse() {
         return locationOutStatusResponse;
     }

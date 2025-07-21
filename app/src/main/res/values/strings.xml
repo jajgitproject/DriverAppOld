@@ -200,6 +200,11 @@
     <string name="submit_pending_duties">Submit pending duties</string>
     <string name="accepted_bookings">Accepted Bookings</string>
     <string name="add_stop">Add a stop</string>
+    <string name="disclosure">Disclosure &amp; Consent</string>
+    <string name="consent">Dear User,\n\nWe would like to inform you that we collect your location data even when you are not actively engaging with the app. This is necessary to calculate the total distance traveled and time taken,
+        which are required for billing purposes with our clients.\n\nHere’s how it works:\n\nLocation data collection begins automatically in the background once your trip starts.\n\nThe data collection continues throughout the journey or duty lifecycle.\n\nOnce the trip is completed, data collection will automatically stop.\n\nThis data is essential for the proper functioning of our services and for fulfilling business requirements.\n\nBy continuing to use our services, you consent to the collection and use of your location data as described.</string>
+    <string name="resend">Resend</string>
+    <string name="expired">OTP Expired</string>
 
 
 </resources>

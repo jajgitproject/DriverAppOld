@@ -1,7 +1,6 @@
 package com.ecodriverapp.fragments;
 
 import static com.ecodriverapp.utils.LocationUtils.STOP;
-import static com.ecodriverapp.utils.LocationUtils.getSymbol;
 
 import android.Manifest;
 import android.app.Activity;
@@ -21,6 +20,7 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CountDownTimer;
 import android.os.Environment;
 import android.os.Handler;
 import android.provider.Settings;
@@ -30,6 +30,7 @@ import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.Button;
 import android.widget.DatePicker;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -45,11 +46,9 @@ import androidx.fragment.app.FragmentTransaction;
 
 import com.ecodriverapp.BuildConfig;
 import com.ecodriverapp.R;
-import com.ecodriverapp.activity.Home;
 import com.ecodriverapp.callbacks.HomeTitleChangeListener;
 import com.ecodriverapp.callbacks.MyLocationListener;
 import com.ecodriverapp.databaseHandler.DatabaseHandler;
-import com.ecodriverapp.gpsTracker.LocationUpdatesService;
 import com.ecodriverapp.network.ClientConnection;
 import com.ecodriverapp.network.ClientService;
 import com.ecodriverapp.request.EndTrip;
@@ -102,6 +101,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 
 import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Call;
@@ -141,6 +141,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
     private String contact;
     private Marker destinationMarker;
     private String time;
+    private String time2;
     private String date;
     private String name;
     private boolean map_loaded = false;
@@ -151,6 +152,12 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
     private int count = 1;
     private int error = 1;
+
+    private long trip_end_time;
+    private CountDownTimer countDownTimer;
+    private long timeLeftInMillis;
+
+    private Dialog dialog;
 
     public TripOnGoing() {
         // Required empty public constructor
@@ -184,6 +191,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
         }
         if (new DatabaseHandler(getActivity()).getDuty(booking_id) != null) {
             d = new DatabaseHandler(getActivity()).getDuty(booking_id);
+            SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.OTP, d.getEndOtp());
             location = d.getRoute();
             contact = d.getGuest_mobile();
             name = d.getGuest_name();
@@ -195,21 +203,31 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
 
     public void dialogOTP() {
-        final Dialog dialog = new Dialog(requireActivity(), R.style.MyDialogTheme);
+        dialog = new Dialog(requireActivity(), R.style.MyDialogTheme);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(R.layout.start_otp);
         Objects.requireNonNull(dialog.getWindow()).setBackgroundDrawable(new ColorDrawable(Color.parseColor("#00000000")));
         dialog.setCancelable(false);
         ((TextView) dialog.findViewById(R.id.otp_title)).setText(R.string.end_otp);
         final EditText otp = dialog.findViewById(R.id.edt_otp);
+        final TextView timer = dialog.findViewById(R.id.tv_timer);
         dialog.findViewById(R.id.btn_submit).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                dialog.dismiss();
-                if (otp.getText().toString().trim().equalsIgnoreCase(d.getEndOtp())) {
+                if (!ClientConnection.getInstance().isNetworkAvailable(getActivity())) {
+                    Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (myLocation == null || myLocation.getLatitude() == 0.0) {
+                    android.widget.Toast.makeText(getActivity(), "Please check your location service", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                if (otp.getText().toString().trim().equalsIgnoreCase(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.OTP))) {
+                    dialog.dismiss();
                     if (d.isAppBased()) {
                         try {
-                            transactFragment(Customer_Sign.newInstance(meterReading, booking_id));
+                            route();
                         } catch (Exception e) {
                             e.printStackTrace();
                         }
@@ -217,6 +235,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
                         dialogWindow();
                     }
                 } else {
+                    otp.setText("");
                     Toast.makeText(getActivity(), "Please enter the correct OTP", Toast.LENGTH_SHORT).show();
                 }
             }
@@ -225,27 +244,37 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
         dialog.findViewById(R.id.btn_skip_otp).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-//                try {
-//                    skipOtp(dialog);
-//                } catch (Exception e) {
-//                    e.printStackTrace();
-//                }
-                SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.SKIP, true);
-
-                if (d.isAppBased()) {
-                    try {
-                        transactFragment(Customer_Sign.newInstance(meterReading, booking_id));
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                } else {
-                    dialogWindow();
+                if (!ClientConnection.getInstance().isNetworkAvailable(getActivity())) {
+                    Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
+                    return;
                 }
-                dialog.dismiss();
+                if (myLocation == null || myLocation.getLatitude() == 0.0) {
+                    android.widget.Toast.makeText(getActivity(), "Please check your location service", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                try {
+                    serviceSkipOtp(dialog);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+
             }
         });
 
+        dialog.findViewById(R.id.btn_resend).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, true).show();
+                    serviceResendOtp();
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        });
+        startOtpTimer(timer, otp, dialog.findViewById(R.id.btn_submit));
         dialog.show();
+
     }
 
 
@@ -265,13 +294,33 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
         view.findViewById(R.id.btn_end).setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View v) {
+
+                if (!ClientConnection.getInstance().isNetworkAvailable(getActivity())) {
+                    Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+                if (myLocation == null || myLocation.getLatitude() == 0.0) {
+                    android.widget.Toast.makeText(getActivity(), "Please check your location service", Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+                trip_end_time = myLocation.getTime();
+                SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.PATH_RECORDING, false);
+                SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.TRACKING_STARTED, false);
                 if (SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.SKIP)) {
-                    transactFragment(Customer_Sign.newInstance(meterReading, booking_id));
+                    route();
                 } else if (d.isEndOTP()) {
-                    dialogOTP();
+                    try {
+                        if (SharedPreferenceWriter.getInstance(getActivity()).getLong(SPreferenceKey.OTP_EXPIRE_TIME)==0){
+                            serviceResendOtp();
+                        }else {
+                            openOtpDialog();
+                        }
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
                 } else if (d.isAppBased()) {
                     try {
-                        transactFragment(Customer_Sign.newInstance(meterReading, booking_id));
+                        route();
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
@@ -363,6 +412,9 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
     @Override
     public void onDestroy() {
+        if (countDownTimer != null) {
+            countDownTimer.cancel();
+        }
         super.onDestroy();
     }
 
@@ -452,7 +504,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
     private void transactFragment(Fragment fragment) {
         SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.FRAGMENT, fragment.getClass().getSimpleName());
-        SharedPreferenceWriter.getInstance(getActivity()).writeLongValue(SPreferenceKey.END_TRIP_TIME, myLocation.getTime());
+        SharedPreferenceWriter.getInstance(getActivity()).writeLongValue(SPreferenceKey.END_TRIP_TIME, trip_end_time);
         SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.LAT, String.valueOf(myLocation.getLatitude()));
         SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.LNG, String.valueOf(myLocation.getLongitude()));
         SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.PATH_RECORDING, false);
@@ -493,8 +545,14 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
             @Override
             public void onClick(View v) {
                 try {
-
-
+                    if (!ClientConnection.getInstance().isNetworkAvailable(getActivity())) {
+                        Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if (myLocation == null || myLocation.getLatitude() == 0.0) {
+                        android.widget.Toast.makeText(getActivity(), "Please check your location service", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     if (!((EditText) dialog.findViewById(R.id.edt_reading)).getText().toString().trim().isEmpty()) {
                         int current = Integer.parseInt(((EditText) dialog.findViewById(R.id.edt_reading)).getText().toString());
 
@@ -503,7 +561,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
                             meterReading = ((EditText) dialog.findViewById(R.id.edt_reading)).getText().toString();
                             int distance = current - last_reading;
                             SharedPreferenceWriter.getInstance(getActivity()).writeIntValue(SPreferenceKey.METER, distance);
-                            transactFragment(Customer_Sign.newInstance(meterReading, booking_id));
+                            route();
                             dialog.dismiss();
                         } else {
                             Toast.makeText(getActivity(), "Please enter correct meter reading", Toast.LENGTH_SHORT).show();
@@ -682,7 +740,30 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
         });
     }
 
+
+    private String getTime() {
+        // Create a DateFormatter object for displaying date in specified format.
+        SimpleDateFormat formatter = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault());
+
+        // Create a calendar object that will convert the date and time value in milliseconds to date.
+        Calendar calendar = Calendar.getInstance();
+        long milliSeconds = trip_end_time;
+        calendar.setTimeInMillis(milliSeconds);
+        time2 = formatter.format(calendar.getTime());
+        return time2;
+
+    }
+
     private void route() {
+        if (!ClientConnection.getInstance().isNetworkAvailable(getActivity())) {
+            Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (myLocation == null || myLocation.getLatitude() == 0.0) {
+            android.widget.Toast.makeText(getActivity(), "Please check your location service", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, false).show();
         Date date = new Date();
         CharSequence format = android.text.format.DateFormat.format("yyyy-MM-dd_hh.mm.ss", date);
         View rootView = getActivity().getWindow().getDecorView().findViewById(android.R.id.content);
@@ -713,11 +794,12 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
         if (myLocation == null) {
             Toast.makeText(getActivity(), "Please wait for GPS initialization & Retry", Toast.LENGTH_SHORT).show();
+            ProgressHUD.cancelDialog();
             return;
         }
 
-        String lat = SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LAT);
-        String lng = SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LNG);
+        String lat = String.valueOf(myLocation.getLatitude());
+        String lng = String.valueOf(myLocation.getLongitude());
 
         DatabaseHandler databaseHandler = new DatabaseHandler(getActivity());
 
@@ -751,24 +833,13 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
         if (meterReading == null) {
             try {
-
-                if (!SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.GTRACK) && SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.IS_RUNNING_DETAILS_REQUIRED)) {
-                    getAddresses(trip);
-                } else {
-                    DatabaseHandler db = new DatabaseHandler(getActivity());
-                    List<LatLng> mapPoints = db.getRecodedLine(booking_id);
-                    db.close();
-                    int size = mapPoints.size();
-                    String count = String.valueOf(size);
-                    getDistance(trip, "", count);
-                }
-                serviceEndTripStatus(d.getMeterReading() + Integer.parseInt(actual_Drive), actual_Drive, STATIC_MAP_API_URL, count);
+                createEndTrip(d.getMeterReading() + Integer.parseInt(actual_Drive), actual_Drive, STATIC_MAP_API_URL, count);
             } catch (Exception e) {
                 e.printStackTrace();
             }
         } else {
             try {
-                serviceEndTripStatus(Integer.parseInt(meterReading), actual_Drive, STATIC_MAP_API_URL, count);
+                createEndTrip(Integer.parseInt(meterReading), actual_Drive, STATIC_MAP_API_URL, count);
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -777,18 +848,7 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
     }
 
-    private String getTime() {
-        // Create a DateFormatter object for displaying date in specified format.
-        SimpleDateFormat formatter = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault());
-
-        // Create a calendar object that will convert the date and time value in milliseconds to date.
-        Calendar calendar = Calendar.getInstance();
-        long milliSeconds = SharedPreferenceWriter.getInstance(getActivity()).getLong(SPreferenceKey.END_TRIP_TIME);
-        calendar.setTimeInMillis(milliSeconds);
-        return formatter.format(calendar.getTime());
-    }
-
-    private void serviceEndTripStatus(final int reading, String distance, String map_url, String count) throws Exception {
+    private void createEndTrip(final int reading, String distance, String map_url, String count) throws Exception {
         double lat = myLocation.getLatitude();
         double lon = myLocation.getLongitude();
 
@@ -797,8 +857,8 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
         trip.setBookingNo(booking_id);
         trip.setMeterreading(String.valueOf(reading));
         trip.setFromgaragekm("0");
-        trip.setLat(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LAT));
-        trip.setLon(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.LNG));
+        trip.setLat(String.valueOf(lat));
+        trip.setLon(String.valueOf(lon));
         trip.setGpsPickUPToEndKM(distance);
         trip.setAddress("XXX000MMM");
         trip.setGarageInTime("0");
@@ -812,25 +872,25 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
         boolean recorded = new DatabaseHandler(getActivity()).recordEndTrip(trip);
         SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.TRIP_STATUS, "EndTrip");
         if (recorded) {
-            SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.PATH_RECORDING, false);
-            SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.TRACKING_STARTED, false);
             SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.IS_LAT_LNG_REQUIRED, false);
             SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.LOCATION_OUT, false);
             SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.TNC_BOOKING_NO, "");
             SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.BOOKING_STATUS, "");
-            new DatabaseHandler(getActivity()).deleteDuty(booking_id);
-            mListener.onTripComplete();
-            mListener.onSignatureUpload();
-            try {
-                ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, false).show();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
         } else {
+            ProgressHUD.cancelDialog();
             Toast.makeText(getActivity(), "Something went wrong, Please try again", Toast.LENGTH_SHORT).show();
         }
+        if (!SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.GTRACK) && SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.IS_RUNNING_DETAILS_REQUIRED)) {
+            getAddresses(trip);
+        } else {
+            DatabaseHandler db = new DatabaseHandler(getActivity());
+            List<LatLng> latLng = db.getRecodedLine(booking_id);
+            db.close();
+            int size = latLng.size();
+            String sizeCount = String.valueOf(size);
+            getDistance(trip, "", sizeCount);
+        }
     }
-
 
     private void getAddresses(EndTrip trip) throws IOException {
         String isFromStop = "";
@@ -902,7 +962,12 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 //            String marker_waypoint = "color:blue|label:"+ LocationUtils.getSymbol(i) +"|" + stop.getLatitude() + "," + stop.getLongitude();
             String marker_stop = "color:yellow|label:" + LocationUtils.getSymbol(i) + "|" + stop.getLatitude() + "," + stop.getLongitude();
             String marker = isFromStop.equals("") ? "" : marker_stop;
-            trip.setMap(trip.getMap() + "&markers=" + marker);
+            if (isFromStop.equals("")) {
+                trip.setMap(trip.getMap());
+            } else {
+                trip.setMap(trip.getMap() + "&markers=" + marker);
+            }
+
 
             if (i >= 62) {
                 break;
@@ -955,19 +1020,15 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
                     trip.setAddress(address);
                     trip.setRunning_details(running_details);
                     trip.setCount(data_count);
-                    DatabaseHandler databaseHandler = new DatabaseHandler(getActivity());
-                    databaseHandler.deleteEndTrip(trip.getBookingNo());
-                    databaseHandler.recordEndTrip(trip);
-                    databaseHandler.close();
                     SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.ADDRESS, "");
-                    serviceEndTripStatus(trip);
+                    sendLatLon(trip.getBookingNo(), trip);
                     Log.e("Trip on going", "Distance matrix API called" + count);
                     count++;
 
                 } catch (Exception e) {
+                    ProgressHUD.cancelDialog();
                     Log.e("Trip on going", "Distance matrix API ERROR" + error);
                     error++;
-                    endTripSending = false;
                     e.printStackTrace();
                 }
             }
@@ -976,63 +1037,14 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
         try {
             thread.join();
         } catch (InterruptedException e) {
-            Log.e(TAG, "Distance matrix API ERROR" + error);
+            ProgressHUD.cancelDialog();
+            Log.e(this.getClass().getName(), "Distance matrix API ERROR" + error);
             error++;
-            endTripSending = false;
             e.printStackTrace();
         }
     }
 
-    private void serviceEndTripStatus(EndTrip trip) throws Exception {
-
-        Log.e("Trip on going", "End trip service called");
-
-
-        SoapEnvelop envelop = new SoapEnvelop();
-        SoapBody body = new SoapBody();
-        body.setEndTrip(trip);
-        envelop.setBody(body);
-        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.BODY);
-        service.endTheTrip(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
-            @Override
-            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
-                if (response.isSuccessful() && response != null && response.body() != null && response.body().getBody() != null && response.body().getBody().getEndTripReadingResponse() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus().equalsIgnoreCase("SUCCESS")) {
-                    new DatabaseHandler(getActivity()).deleteEndTrip(trip.getBookingNo());
-                    new DatabaseHandler(getActivity()).deleteRecordedPath(trip.getBookingNo());
-                    new DatabaseHandler(getActivity()).deleteStops(trip.getBookingNo());
-                    EndTrip trip1 = new DatabaseHandler(getActivity()).getEndTrip();
-                    try {
-                        sendLatLon(trip.getBookingNo());
-                        callGTrackService(trip.getBookingNo());
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                    if (trip1.getBookingNo() == null && !SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.LOCATION_OUT)) {
-                        removeLocationUpdates();
-                    }
-                    FirebaseAnalytics mFirebaseAnalytics = FirebaseAnalytics.getInstance(getActivity());
-                    Bundle fBundle = new Bundle();
-                    fBundle.putString(FirebaseAnalytics.Param.ITEM_ID, "endTrip");
-                    fBundle.putString(FirebaseAnalytics.Param.ITEM_NAME, trip.getBookingNo());
-                    fBundle.putString(FirebaseAnalytics.Param.CONTENT_TYPE, "text");
-                    mFirebaseAnalytics.logEvent(FirebaseAnalytics.Event.SELECT_CONTENT, fBundle);
-
-                } else {
-
-                }
-
-            }
-
-            @Override
-            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
-
-            }
-        });
-
-    }
-
-
-    private void sendLatLon(String bookingId) throws Exception {
+    private void sendLatLon(String bookingId, EndTrip trip) throws Exception {
         Log.e("Trip on going", "End trip service called");
         String token = SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.TOKEN);
         LatLon latLon = new DatabaseHandler(getActivity()).getLatLon(bookingId, token);
@@ -1045,36 +1057,85 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
             @Override
             public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
                 if (response.isSuccessful() && response != null && response.body() != null && response.body().getBody() != null && response.body().getBody().getSaveLatLonArrayResponse() != null && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult() != null && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult().getStatus() != null && response.body().getBody().getSaveLatLonArrayResponse().getSaveLatLonArrayResult().getStatus().equalsIgnoreCase("SUCCESS")) {
+                    try {
+                        serviceEndTrip(trip);
+                        callGTrackService(trip);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
                     new DatabaseHandler(getActivity()).deleteLatLon(bookingId);
                 } else {
                     try {
-                        sendLatLon(bookingId);
+                        serviceEndTrip(trip);
+                        callGTrackService(trip);
                     } catch (Exception e) {
-                        throw new RuntimeException(e);
+                        e.printStackTrace();
                     }
                 }
             }
 
             @Override
             public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
-
-                try {
-                    sendLatLon(bookingId);
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-
-
+                ProgressHUD.cancelDialog();
+                Toast.makeText(getActivity(), "Something went wrong, please try again", Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    private void callGTrackService(String booking_no) throws Exception {
+    private void serviceEndTrip(EndTrip trip) throws Exception {
+
+        Log.e("Trip on going", "End trip service called");
+
+
+        SoapEnvelop envelop = new SoapEnvelop();
+        SoapBody body = new SoapBody();
+        body.setEndTrip(trip);
+        envelop.setBody(body);
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.BODY);
+        service.endTheTrip(envelop).enqueue(new Callback<SoapResponseEnvelope>() {
+            @Override
+            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
+                ProgressHUD.cancelDialog();
+                if (response.isSuccessful() && response != null && response.body() != null && response.body().getBody() != null && response.body().getBody().getEndTripReadingResponse() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus() != null && response.body().getBody().getEndTripReadingResponse().getEndTripReadingResult().getStatus().equalsIgnoreCase("SUCCESS")) {
+                    DatabaseHandler databaseHandler = new DatabaseHandler(getActivity());
+                    databaseHandler.deleteEndTrip(trip.getBookingNo());
+                    databaseHandler.recordEndTrip(trip);
+                    databaseHandler.deleteRecordedPath(trip.getBookingNo());
+                    databaseHandler.deleteStops(trip.getBookingNo());
+                    databaseHandler.close();
+                    EndTrip trip1 = new DatabaseHandler(getActivity()).getEndTrip();
+                    if (trip1.getBookingNo() == null && !SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.LOCATION_OUT)) {
+                        mListener.onTripComplete();
+                    }
+                    FirebaseAnalytics mFirebaseAnalytics = FirebaseAnalytics.getInstance(getActivity());
+                    Bundle fBundle = new Bundle();
+                    fBundle.putString(FirebaseAnalytics.Param.ITEM_ID, "endTrip");
+                    fBundle.putString(FirebaseAnalytics.Param.ITEM_NAME, trip.getBookingNo());
+                    fBundle.putString(FirebaseAnalytics.Param.CONTENT_TYPE, "text");
+                    mFirebaseAnalytics.logEvent(FirebaseAnalytics.Event.SELECT_CONTENT, fBundle);
+                    transactFragment(Customer_Sign.newInstance(meterReading, booking_id, time2));
+                } else {
+                    Toast.makeText(getActivity(), "Something went wrong, please try again", Toast.LENGTH_SHORT).show();
+                }
+
+            }
+
+            @Override
+            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
+                ProgressHUD.cancelDialog();
+                Toast.makeText(getActivity(), "Something went wrong, please try again", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+    }
+
+
+    private void callGTrackService(EndTrip trip) throws Exception {
         SoapEnvelop envelope = new SoapEnvelop();
         SoapBody body = new SoapBody();
         SoapRequestData data = new SoapRequestData();
         data.setToken(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.TOKEN));
-        data.setBookingNo(booking_no);
+        data.setBookingNo(trip.getBookingNo());
         data.setTripstatus(getString(R.string.end_the_trip));
         body.setSendData(data);
         envelope.setBody(body);
@@ -1094,5 +1155,186 @@ public class TripOnGoing extends Fragment implements OnMapReadyCallback, MyLocat
 
             }
         });
+    }
+
+
+    private void serviceSkipOtp(Dialog dialog) throws Exception {
+        if (!ClientConnection.getInstance().isNetworkAvailable(getActivity())) {
+            Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
+            ProgressHUD.cancelDialog();
+            return;
+        }
+        if (myLocation == null) {
+            Toast.makeText(getActivity(), "Please wait for GPS initialization & Retry!", Toast.LENGTH_SHORT).show();
+            ProgressHUD.cancelDialog();
+            return;
+        }
+
+        SoapEnvelop envelope = new SoapEnvelop();
+        SoapBody body = new SoapBody();
+        SoapRequestData data = new SoapRequestData();
+        data.setToken(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.TOKEN));
+        data.setBookingNo(booking_id);
+        data.setTripstatus(getString(R.string.end_the_trip));
+        data.setActual_time(getDate(myLocation.getTime()));
+        body.setSkip_OTP(data);
+        envelope.setBody(body);
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
+
+
+        service.skipOtp(envelope).enqueue(new Callback<SoapResponseEnvelope>() {
+            @Override
+            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
+                if (response != null && response.body() != null
+                        && response.body().getBody() != null
+                        && response.body().getBody().getSkip_OTPResponse() != null
+                        && response.body().getBody().getSkip_OTPResponse().getSkip_OTPResult() != null) {
+                    if (response.isSuccessful()
+                            && response.body().getBody().getSkip_OTPResponse().getSkip_OTPResult().getStatus() != null
+                            && response.body().getBody().getSkip_OTPResponse().getSkip_OTPResult().getStatus().equalsIgnoreCase("SUCCESS")
+                            && response.body().getBody().getSkip_OTPResponse().getSkip_OTPResult().getRequestkey().equalsIgnoreCase("Skip_OTP")) {
+                        Toast.makeText(getActivity(), response.body().getBody().getSkip_OTPResponse().getSkip_OTPResult().getMessage(), Toast.LENGTH_SHORT).show();
+                        ProgressHUD.cancelDialog();
+                        SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.SKIP, true);
+
+                        if (d.isAppBased()) {
+                            try {
+                                route();
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                            }
+                        } else {
+                            dialogWindow();
+                        }
+                        dialog.dismiss();
+
+                    } else {
+                        ProgressHUD.cancelDialog();
+                        Toast.makeText(getActivity(), "Something went wrong, Please try again", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
+                ProgressHUD.cancelDialog();
+                Toast.makeText(getActivity(), "Something went wrong, Please try again", Toast.LENGTH_SHORT).show();
+
+            }
+        });
+    }
+
+    public static String getDate(long milliSeconds) {
+        // Create a DateFormatter object for displaying date in specified format.
+        SimpleDateFormat formatter = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault());
+
+        // Create a calendar object that will convert the date and time value in milliseconds to date.
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(milliSeconds);
+        return formatter.format(calendar.getTime());
+    }
+
+
+    private void startOtpTimer(TextView timer, EditText editOtp, Button submit) {
+        if (countDownTimer != null) {
+            countDownTimer.cancel();
+        }
+        Long time = LocationUtils.getExpireTime(SharedPreferenceWriter.getInstance(getActivity()).getLong(SPreferenceKey.OTP_EXPIRE_TIME), myLocation);
+        countDownTimer = new CountDownTimer(time, 1000) {//        countDownTimer = new CountDownTimer(30000, 1000) {
+            @Override
+            public void onTick(long millisUntilFinished) {
+                timeLeftInMillis = millisUntilFinished;
+                timer.setText(LocationUtils.getExpireTimeInFormat(timeLeftInMillis));
+            }
+
+            @Override
+            public void onFinish() {
+                timer.setText(getActivity().getString(R.string.expired));
+                editOtp.setEnabled(false);
+                submit.setEnabled(false);
+
+                // Handle OTP expiration (e.g., disable input or show resend button)
+            }
+        }.start();
+    }
+
+    private void serviceResendOtp() throws Exception {
+        if (!ClientConnection.getInstance().isNetworkAvailable(getActivity())) {
+            Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
+            ProgressHUD.cancelDialog();
+            return;
+        }
+        if (myLocation == null) {
+            Toast.makeText(getActivity(), "Please wait for GPS initialization & Retry!", Toast.LENGTH_SHORT).show();
+            ProgressHUD.cancelDialog();
+            return;
+        }
+
+        SoapEnvelop envelope = new SoapEnvelop();
+        SoapBody body = new SoapBody();
+        SoapRequestData data = new SoapRequestData();
+        data.setToken(SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.TOKEN));
+        data.setBookingNo(booking_id);
+        data.setType("EntTrip");
+        body.setResendOtp(data);
+        envelope.setBody(body);
+        ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
+
+
+        service.resend(envelope).enqueue(new Callback<SoapResponseEnvelope>() {
+            @Override
+            public void onResponse(Call<SoapResponseEnvelope> call, Response<SoapResponseEnvelope> response) {
+                ProgressHUD.cancelDialog();
+                if (response != null && response.body() != null
+                        && response.body().getBody() != null
+                        && response.body().getBody().getResendOtpResponse() != null
+                        && response.body().getBody().getResendOtpResponse().getResendOtpResult() != null) {
+                    if (response.isSuccessful()
+                            && response.body().getBody().getResendOtpResponse().getResendOtpResult().getStatus() != null
+                            && response.body().getBody().getResendOtpResponse().getResendOtpResult().getStatus().equalsIgnoreCase("SUCCESS")
+                            && response.body().getBody().getResendOtpResponse().getResendOtpResult().getRequestkey().equalsIgnoreCase("ResendOtp")) {
+                        ProgressHUD.cancelDialog();
+                        Toast.makeText(getActivity(), "OTP sent", Toast.LENGTH_SHORT).show();
+                        SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.OTP, response.body().getBody().getResendOtpResponse().getResendOtpResult().getOtp());
+
+                        String time = response.body().getBody().getResendOtpResponse().getResendOtpResult().getExpireTimeInMinutes();
+                        if (time != null && !time.isEmpty()) {
+                            SharedPreferenceWriter.getInstance(getActivity()).writeLongValue(SPreferenceKey.OTP_EXPIRE_TIME, TimeUnit.MINUTES.toMillis(Long.parseLong(time)) + myLocation.getTime());
+                        } else {
+                            SharedPreferenceWriter.getInstance(getActivity()).writeLongValue(SPreferenceKey.OTP_EXPIRE_TIME, 0);
+
+                        }
+
+
+                        openOtpDialog();
+
+                    } else {
+                        ProgressHUD.cancelDialog();
+                        Toast.makeText(getActivity(), "Something went wrong, Please try again", Toast.LENGTH_SHORT).show();
+
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<SoapResponseEnvelope> call, Throwable t) {
+
+                ProgressHUD.cancelDialog();
+                Toast.makeText(getActivity(), "Something went wrong, Please try again", Toast.LENGTH_SHORT).show();
+
+            }
+        });
+    }
+
+    private void openOtpDialog() {
+        if (dialog == null) {
+            dialogOTP();
+        } else {
+            EditText otp = dialog.findViewById(R.id.edt_otp);
+            otp.setEnabled(true);
+            Button submit = dialog.findViewById(R.id.btn_submit);
+            submit.setEnabled(true);
+            startOtpTimer(dialog.findViewById(R.id.tv_timer), otp, submit);
+        }
     }
 }

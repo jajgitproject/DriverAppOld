@@ -241,6 +241,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         if( !writer.getString(SPreferenceKey.FRAGMENT).equals("")) {
             try {
                 fragment = (Fragment) Class.forName("com.ecodriverapp.fragments." + writer.getString(SPreferenceKey.FRAGMENT)).newInstance();
+//                fragment = (Fragment) Class.forName("com.ecodriverapp.fragments.ClientLocation").newInstance();
             } catch (ClassNotFoundException | InstantiationException | IllegalAccessException e) {
                 e.printStackTrace();
             }
@@ -305,11 +306,18 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
         findViewById(R.id.fab_call_guest).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-
-                ProgressHUD.showDialog(Home.this, getString(R.string.please_wait), true, true).show();
+                if (!ClientConnection.getInstance().isNetworkAvailable(Home.this)) {
+                    android.widget.Toast.makeText(Home.this, "Please check your internet connection", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (myLocation==null || myLocation.getLatitude()==0.0) {
+                    android.widget.Toast.makeText(Home.this, "Please check your location service", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                    ProgressHUD.showDialog(Home.this, getString(R.string.please_wait), true, true).show();
 
                 try {
-                    new TripStatus(Home.this, writer.getString(SPreferenceKey.TOKEN), bookingId, "CallGuest", "", new TripStatus.OnResponseListener() {
+                    new TripStatus(Home.this, writer.getString(SPreferenceKey.TOKEN), bookingId, "CallGuest", LocationUtils.getContext().getLocation(), new TripStatus.OnResponseListener() {
                         @Override
                         public void onError(Call<SoapResponseEnvelope> call, Throwable t) {
                             ((FloatingActionMenu) findViewById(R.id.call_fab_menu)).close(true);
@@ -349,10 +357,19 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
             @Override
             public void onClick(View v) {
 
+                if (!ClientConnection.getInstance().isNetworkAvailable(Home.this)) {
+                    android.widget.Toast.makeText(Home.this, "Please check your internet connection", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (myLocation==null || myLocation.getLatitude()==0.0) {
+                    android.widget.Toast.makeText(Home.this, "Please check your location service", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
                 ProgressHUD.showDialog(Home.this, getString(R.string.please_wait), true, true).show();
 
                 try {
-                    new TripStatus(Home.this, writer.getString(SPreferenceKey.TOKEN), bookingId, "CallTPT", "", new TripStatus.OnResponseListener() {
+                    new TripStatus(Home.this, writer.getString(SPreferenceKey.TOKEN), bookingId, "CallTPT", LocationUtils.getContext().getLocation(), new TripStatus.OnResponseListener() {
                         @Override
                         public void onError(Call<SoapResponseEnvelope> call, Throwable t) {
                             ((FloatingActionMenu) findViewById(R.id.call_fab_menu)).close(true);
@@ -707,6 +724,7 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
 
     @Override
     public void onTripComplete() {
+        mService.removeLocationUpdates();
         try {
             call_menu.findItem(R.id.call).setVisible(false);
             db_handler.updateCallButton("No", bookingId);
@@ -1088,8 +1106,16 @@ public class Home extends AppCompatActivity implements NavigationView.OnNavigati
     }
 
     private void tripStatus(final String status, NotificationBean bean, SlideToActView view, Dialog dialog) throws Exception {
+        if (!ClientConnection.getInstance().isNetworkAvailable(Home.this)) {
+            android.widget.Toast.makeText(Home.this, "Please check your internet connection", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (myLocation==null || myLocation.getLatitude()==0.0) {
+            android.widget.Toast.makeText(Home.this, "Please check your location service", Toast.LENGTH_SHORT).show();
+            return;
+        }
         SharedPreferenceWriter writer = SharedPreferenceWriter.getInstance(Home.this);
-        new TripStatus(this, writer.getString(SPreferenceKey.TOKEN), bean.getBookingID(), status, "", new TripStatus.OnResponseListener() {
+        new TripStatus(this, writer.getString(SPreferenceKey.TOKEN), bean.getBookingID(), status, LocationUtils.getContext().getLocation(), new TripStatus.OnResponseListener() {
             @Override
             public void onError(Call<SoapResponseEnvelope> call, Throwable t) {
                 Toast.makeText(Home.this, "Please check your GPS setting", Toast.LENGTH_SHORT).show();

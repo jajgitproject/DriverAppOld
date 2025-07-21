@@ -199,6 +199,17 @@ public class SoapResponseResponse {
     @Element(name = "SaveLatLonArrayResult", required = false)
     private SoapResponseResult saveLatLonArrayResult;
 
+    public SoapResponseResult getResendOtpResult() {
+        return resendOtpResult;
+    }
+
+    public void setResendOtpResult(SoapResponseResult resendOtpResult) {
+        this.resendOtpResult = resendOtpResult;
+    }
+
+    @Element(name = "ResendOtpResult", required = false)
+    private SoapResponseResult resendOtpResult;
+
     public SoapResponseResult getLocationOutStatusResult() {
         return locationOutStatusResult;
     }

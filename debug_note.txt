@@ -1,2 +1,4 @@
-app version: 1.3.6
-1. No background data processing for API call.
+app version: 1.3.7 test_2
+
+1. Start Trip OTP with Expiry timer
+1. END Trip OTP with Expiry timer

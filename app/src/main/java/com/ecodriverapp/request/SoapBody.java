@@ -193,6 +193,18 @@ public class SoapBody {
     @Namespace(reference = "http://tempuri.org/")
     private LatLon SaveLatLonArray;
 
+    public SoapRequestData getResendOtp() {
+        return ResendOtp;
+    }
+
+    public void setResendOtp(SoapRequestData resendOtp) {
+        ResendOtp = resendOtp;
+    }
+
+    @Element(name = "ResendOtp", required = false)
+    @Namespace(reference = "http://tempuri.org/")
+    private SoapRequestData ResendOtp;
+
     public SoapRequestData getUploadLatLon() {
         return uploadLatLon;
     }

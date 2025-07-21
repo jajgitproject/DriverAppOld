@@ -1,5 +1,7 @@
 package com.ecodriverapp.gpsTracker;
 
+import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
+
 import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -9,6 +11,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
+import android.content.pm.ServiceInfo;
 import android.graphics.Color;
 import android.location.Location;
 import android.media.RingtoneManager;
@@ -42,6 +45,7 @@ import com.ecodriverapp.utils.LocationUtils;
 import com.ecodriverapp.utils.ServiceGeoFence;
 import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.GooglePlayServicesUtil;
+import com.google.android.gms.common.api.Api;
 import com.google.android.gms.common.api.GoogleApiClient;
 import com.google.android.gms.common.api.PendingResult;
 import com.google.android.gms.common.api.ResultCallback;
@@ -53,6 +57,7 @@ import com.google.android.gms.location.LocationSettingsRequest;
 import com.google.android.gms.location.LocationSettingsResult;
 import com.google.android.gms.location.LocationSettingsStates;
 import com.google.android.gms.location.LocationSettingsStatusCodes;
+import com.google.firebase.messaging.reporting.MessagingClientEvent;
 
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
@@ -109,7 +114,12 @@ public class LocationService extends Service implements
                 .setPriority(NotificationManager.IMPORTANCE_MIN)
                 .setCategory(Notification.CATEGORY_SERVICE)
                 .build();
-        startForeground(1, notification);
+        if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.Q){
+            startForeground(1, notification, FOREGROUND_SERVICE_TYPE_LOCATION);
+        }else {
+            startForeground(1, notification);
+        }
+
     }
 
 

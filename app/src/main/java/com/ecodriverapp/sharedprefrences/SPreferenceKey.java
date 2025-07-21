@@ -55,4 +55,7 @@ public class SPreferenceKey {
     public static final String IS_LAT_LNG_REQUIRED = "is_lat_long";
     public static final String IS_RUNNING_DETAILS_REQUIRED = "is_running_details_required";
     public static final String ADD_STOP = "add_stop";
+    public static final String ALREADY_LOGIN = "already_login";
+    public static final String OTP = "otp";
+    public static final String OTP_EXPIRE_TIME = "expire_time";
 }

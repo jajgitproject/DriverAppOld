@@ -23,6 +23,7 @@ import com.ecodriverapp.response.SoapResponseEnvelope;
 import com.ecodriverapp.response.SoapResponseResult;
 import com.ecodriverapp.sharedprefrences.SPreferenceKey;
 import com.ecodriverapp.sharedprefrences.SharedPreferenceWriter;
+import com.ecodriverapp.utils.LocationUtils;
 import com.ecodriverapp.utils.ProgressHUD;
 import com.ecodriverapp.utils.TripStatus;
 import com.ecodriverapp.utils.UploadImage;
@@ -215,7 +216,8 @@ public class NoShow extends Fragment implements View.OnLongClickListener {
                 try {
                     ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, true).show();
                     SharedPreferenceWriter writer = SharedPreferenceWriter.getInstance(getActivity());
-                    new TripStatus(getActivity(), writer.getString(SPreferenceKey.TOKEN), booking_id, "No Show", reason, new TripStatus.OnResponseListener() {
+                    new TripStatus(getActivity(), writer.getString(SPreferenceKey.TOKEN), booking_id, "No Show", LocationUtils.getContext().getLocation(), new TripStatus.OnResponseListener() {
+
                         @Override
                         public void onError(Call<SoapResponseEnvelope> call, Throwable t) {
 

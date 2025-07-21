@@ -211,6 +211,29 @@ public class SoapResponseResult implements Serializable {
 
     @Element(name = "LatestVersion", required = false)
     private String latestVersion;
+
+    public String getOtp() {
+        return otp;
+    }
+
+    public void setOtp(String otp) {
+        this.otp = otp;
+    }
+
+    @Element(name = "otp", required = false)
+    private String otp;
+
+    public String getExpireTimeInMinutes() {
+        return expireTimeInMinutes;
+    }
+
+    public void setExpireTimeInMinutes(String expireTimeInMinutes) {
+        this.expireTimeInMinutes = expireTimeInMinutes;
+    }
+
+    @Element(name = "expirTimeInMinutes", required = false)
+    private String expireTimeInMinutes;
+
     @ElementList(name = "CurrentDuties", required = false)
     private List<Duty> currentDuties;
 

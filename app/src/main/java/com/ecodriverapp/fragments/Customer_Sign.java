@@ -69,10 +69,12 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
     // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
     private static final String ARG_PARAM1 = "param1";
     private static final String ARG_PARAM2 = "param2";
+    private static final String ARG_PARAM3 = "param3";
 
     // TODO: Rename and change types of parameters
     private String reading;
     private String booking_id;
+    private String time;
 
     private HomeTitleChangeListener mListener;
     private View sign_view;
@@ -93,11 +95,12 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
      * @return A new instance of fragment Customer_Sign.
      */
     // TODO: Rename and change types and number of parameters
-    public static Customer_Sign newInstance(String param1, String param2) {
+    public static Customer_Sign newInstance(String param1, String param2, String param3) {
         Customer_Sign fragment = new Customer_Sign();
         Bundle args = new Bundle();
         args.putString(ARG_PARAM1, param1);
         args.putString(ARG_PARAM2, param2);
+        args.putString(ARG_PARAM3, param3);
         fragment.setArguments(args);
         return fragment;
     }
@@ -108,6 +111,7 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
 
         if (getArguments() != null) {
             reading = getArguments().getString(ARG_PARAM1);
+            time = getArguments().getString(ARG_PARAM3);
         }
 
         booking_id = SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.BOOKING_ID);
@@ -292,14 +296,14 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
                         Toast.makeText(getActivity(), "Please take Customer Sing", Toast.LENGTH_SHORT).show();
                     } else {
                         try {
-                            route();
+                            sendSignature(String.valueOf(distance));
                         } catch (Exception e) {
                             e.printStackTrace();
                         }
                     }
                 } else if (duty.noSignature()) {
                     try {
-                        route();
+                        sendSignature(String.valueOf(distance));
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
@@ -307,7 +311,7 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
                     Toast.makeText(getActivity(), "Please take Customer Sing", Toast.LENGTH_SHORT).show();
                 } else {
                     try {
-                        route();
+                        sendSignature(String.valueOf(distance));
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
@@ -319,30 +323,17 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
         return false;
     }
 
-    private String getTime() {
-        // Create a DateFormatter object for displaying date in specified format.
-        SimpleDateFormat formatter = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault());
-
-        // Create a calendar object that will convert the date and time value in milliseconds to date.
-        Calendar calendar = Calendar.getInstance();
-        long milliSeconds = SharedPreferenceWriter.getInstance(getActivity()).getLong(SPreferenceKey.END_TRIP_TIME);
-        calendar.setTimeInMillis(milliSeconds);
-        return formatter.format(calendar.getTime());
-    }
-
-
-
-
     @Override
     public void onLocationUpdate(Location location) {
         myLocation = location;
     }
 
-
-
-
-
     private void sendSignature(String distance) throws Exception {
+        if(!ClientConnection.getInstance().isNetworkAvailable(getActivity())){
+            Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, false).show();
         SoapEnvelop envelop = new SoapEnvelop();
         SoapBody body = new SoapBody();
         body.setCustomerSignature(new CustomerSignature()
@@ -351,7 +342,7 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
                 .setRating("3")
                 .setGpsPickUPToEndKM(distance)
                 .setImage(signature())
-                .setActual_time(getTime())
+                .setActual_time(time)
         );
         envelop.setBody(body);
         ClientService service = ClientConnection.getInstance().createService(HttpLoggingInterceptor.Level.NONE);
@@ -367,9 +358,16 @@ public class Customer_Sign extends Fragment implements View.OnLongClickListener,
                         && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData().getStatus() != null
                         && response.body().getBody().getSignatureUploadData().getSignatureUploadResultData().getStatus().equalsIgnoreCase("SUCCESS")) {
                     ProgressHUD.cancelDialog();
+                    DatabaseHandler handler = new DatabaseHandler(getActivity());
+                    handler.deleteDuty(booking_id);
+                    handler.close();
                     SharedPreferenceWriter.getInstance(getActivity()).writeBooleanValue(SPreferenceKey.IS_TRIP_RUNNING, false);
                     SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.BOOKING_ID, "");
                     SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.SIGN, "");
+                    EndTrip trip1 = new DatabaseHandler(getActivity()).getEndTrip();
+                    if (trip1.getBookingNo() == null && !SharedPreferenceWriter.getInstance(getActivity()).getBoolean(SPreferenceKey.LOCATION_OUT)) {
+                        mListener.onTripComplete();
+                    }
                     transactFragment(Extras.newInstance(String.valueOf(reading), booking_id));
                 } else {
                     ProgressHUD.cancelDialog();

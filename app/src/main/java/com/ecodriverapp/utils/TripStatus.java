@@ -2,8 +2,10 @@ package com.ecodriverapp.utils;
 
 import android.app.Activity;
 import android.content.Context;
+
 import androidx.fragment.app.Fragment;
 
+import android.location.Location;
 import android.widget.Toast;
 
 import com.ecodriverapp.network.ClientConnection;
@@ -35,26 +37,25 @@ public class TripStatus {
     private Context context;
     private Activity activity;
 
-    public TripStatus(Activity activity, String token, String booking_no, String status, String no_show, OnResponseListener listener) throws Exception {
+    public TripStatus(Activity activity, String token, String booking_no, String status, Location location, OnResponseListener listener) throws Exception {
         this.activity = activity;
         this.listener = listener;
-        servicetTripStatus(token, booking_no, status, no_show, activity);
+        servicetTripStatus(token, booking_no, status, location, activity);
     }
 
-    public TripStatus(Context context, String token, String booking_no, String status, String no_show, OnResponseListener listener) throws Exception {
-        this.context = context;
-        this.listener = listener;
-        servicetTripStatus(token, booking_no, status, no_show, context);
-
-    }
-
-    public TripStatus(Fragment fragment, String token, String booking_no, String status, String no_show, OnResponseListener listener) throws Exception {
+    public TripStatus(Fragment fragment, String token, String booking_no, String status, Location location, OnResponseListener listener) throws Exception {
         this.fragment = fragment;
         this.listener = listener;
-        servicetTripStatus(token, booking_no, status, no_show, fragment.getContext());
+        servicetTripStatus(token, booking_no, status, location, fragment.getContext());
     }
 
-    private void servicetTripStatus(String token, final String booking_no, final String status, String no_show, Context context) throws Exception {
+//    public TripStatus(Fragment fragment, String token, String booking_no, String status, Location location, OnResponseListener listener) throws Exception {
+//        this.fragment = fragment;
+//        this.listener = listener;
+//        servicetTripStatus(token, booking_no, status, location, fragment.getContext());
+//    }
+
+    private void servicetTripStatus(String token, final String booking_no, final String status, Location location, Context context) throws Exception {
         if (!ClientConnection.getInstance().isNetworkAvailable(context)) {
             android.widget.Toast.makeText(context, "Please check your internet connection", Toast.LENGTH_SHORT).show();
             return;
@@ -70,8 +71,8 @@ public class TripStatus {
         data.setBookingNo(booking_no);
         data.setTripstatus(status);
         data.setNoshowreason(status);
-        data.setLat(String.valueOf(Objects.requireNonNull(LocationUtils.getContext()).getLocation().getLatitude()));
-        data.setLon(String.valueOf(Objects.requireNonNull(LocationUtils.getContext()).getLocation().getLongitude()));
+        data.setLat(String.valueOf(location.getLatitude()));
+        data.setLon(String.valueOf(location.getLongitude()));
         data.setAddress("");
 
 
@@ -88,7 +89,7 @@ public class TripStatus {
             public void onResponse(Call<SoapResponseEnvelope> call, final Response<SoapResponseEnvelope> response) {
                 if (response.isSuccessful() && listener != null && response.body() != null && response.body().getBody() != null && response.body().getBody().getTripStatusData() != null && response.body().getBody().getTripStatusData().getTripStatusResultData() != null && response.body().getBody().getTripStatusData().getTripStatusResultData().getRequestkey() != null) {
                     listener.onSuccess(response.body().getBody().getTripStatusData().getTripStatusResultData());
-                    setGTrack(status,booking_no);
+                    setGTrack(status, booking_no);
 
 
                 } else {
@@ -122,35 +123,35 @@ public class TripStatus {
         switch (status) {
             case "Driver Accept Duty":
                 try {
-                    callGTrackService(booking_id,status);
+                    callGTrackService(booking_id, status);
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
                 break;
             case "LocationOut":
                 try {
-                    callGTrackService(booking_id,status);
+                    callGTrackService(booking_id, status);
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
                 break;
             case "Reached pickup point":
                 try {
-                    callGTrackService(booking_id,status);
+                    callGTrackService(booking_id, status);
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
                 break;
             case "StartTrip":
                 try {
-                    callGTrackService(booking_id,status);
+                    callGTrackService(booking_id, status);
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
                 break;
             case "EndTrip":
                 try {
-                    callGTrackService(booking_id,status);
+                    callGTrackService(booking_id, status);
                 } catch (Exception e) {
                     e.printStackTrace();
                 }

@@ -9,6 +9,7 @@ import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
+
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.fragment.app.Fragment;
@@ -26,6 +27,7 @@ import com.ecodriverapp.activity.Home;
 import com.ecodriverapp.callbacks.HomeTitleChangeListener;
 import com.ecodriverapp.callbacks.MyLocationListener;
 import com.ecodriverapp.databaseHandler.DatabaseHandler;
+import com.ecodriverapp.network.ClientConnection;
 import com.ecodriverapp.response.Duty;
 import com.ecodriverapp.response.SoapResponseEnvelope;
 import com.ecodriverapp.response.SoapResponseResult;
@@ -60,7 +62,7 @@ import retrofit2.Call;
  * Use the {@link ClientLocation#newInstance} factory method to
  * create an instance of this fragment.
  */
-public class ClientLocation extends Fragment implements OnMapReadyCallback,MyLocationListener {
+public class ClientLocation extends Fragment implements OnMapReadyCallback, MyLocationListener {
     public static final int REQUEST_CHECK_SETTINGS = 55;
     // TODO: Rename parameter arguments, choose names that match
     // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
@@ -115,31 +117,28 @@ public class ClientLocation extends Fragment implements OnMapReadyCallback,MyLoc
         if (getArguments() != null) {
             reading = getArguments().getString(ARG_PARAM1);
             booking_id = getArguments().getString(ARG_PARAM2);
-        }
-        else {
-            booking_id=SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.BOOKING_ID);
+        } else {
+            booking_id = SharedPreferenceWriter.getInstance(getActivity()).getString(SPreferenceKey.BOOKING_ID);
         }
         if (new DatabaseHandler(getActivity()).getDuty(booking_id) != null) {
             Duty d = new DatabaseHandler(getActivity()).getDuty(booking_id);
-            location = d.getCity()+"\n"+d.getPickup_place();
+            location = d.getCity() + "\n" + d.getPickup_place();
             contact = d.getGuest_mobile();
             name = d.getGuest_name();
-             pickup_date= d.getPickup_date().split(" ")[0];
-            String time= d.getPickup_time().replace("hrs",":");
-
-
+            pickup_date = d.getPickup_date().split(" ")[0];
+            String time = d.getPickup_time().replace("hrs", ":");
 
 
             SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault());
 
             try {
 
-                SimpleDateFormat _24HourSDF = new SimpleDateFormat("HH:mm",Locale.getDefault());
-                SimpleDateFormat _12HourSDF = new SimpleDateFormat("hh:mm a",Locale.getDefault());
+                SimpleDateFormat _24HourSDF = new SimpleDateFormat("HH:mm", Locale.getDefault());
+                SimpleDateFormat _12HourSDF = new SimpleDateFormat("hh:mm a", Locale.getDefault());
                 Date _24HourDt = _24HourSDF.parse(time);
-                formated_time=_12HourSDF.format(_24HourDt);
+                formated_time = _12HourSDF.format(_24HourDt);
 
-                 pickupDate = dateFormat.parse(pickup_date+" "+time );
+                pickupDate = dateFormat.parse(pickup_date + " " + time);
 
             } catch (Exception e) {
                 //java.text.ParseException: Unparseable date: Geting error
@@ -149,10 +148,11 @@ public class ClientLocation extends Fragment implements OnMapReadyCallback,MyLoc
         }
         UploadImage.getInstance().uploadPhotos(booking_id, getActivity());
     }
-    private long compare(){
+
+    private long compare() {
 
 
-        return TimeUnit.MILLISECONDS.toMinutes(pickupDate.getTime()-System.currentTimeMillis());
+        return TimeUnit.MILLISECONDS.toMinutes(pickupDate.getTime() - System.currentTimeMillis());
     }
 
     @Override
@@ -173,18 +173,16 @@ public class ClientLocation extends Fragment implements OnMapReadyCallback,MyLoc
         ((TextView) view.findViewById(R.id.txt_client_address)).setText(location);
         ((TextView) view.findViewById(R.id.txt_client_contact)).setText(contact);
         ((TextView) view.findViewById(R.id.txt_client_name)).setText(name);
-        ((TextView)view.findViewById(R.id.txt_pickup_time)).setText(String.format("Pickup Time %s %s", pickup_date, formated_time));
+        ((TextView) view.findViewById(R.id.txt_pickup_time)).setText(String.format("Pickup Time %s %s", pickup_date, formated_time));
 
 
         view.findViewById(R.id.btn_reach).setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View view) {
                 try {
-                    if (compare()<=15) {
-                        ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, true).show();
-
+                    if (compare() <= 15) {
                         tripStatus("Reached pickup point");
-                    }else {
+                    } else {
 
                         Toast.makeText(getActivity(), "Reach before 15 minute only", Toast.LENGTH_SHORT).show();
                     }
@@ -220,7 +218,7 @@ public class ClientLocation extends Fragment implements OnMapReadyCallback,MyLoc
 
     @Override
     public void onDetach() {
-        mListener=null;
+        mListener = null;
         super.onDetach();
     }
 
@@ -252,8 +250,7 @@ public class ClientLocation extends Fragment implements OnMapReadyCallback,MyLoc
             } else {
                 requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, CAMERA_EXTERNAL_STORAGE_PERMISSION_REQUEST_CODE);
             }
-        }
-        else {
+        } else {
             googleMap.getUiSettings().setAllGesturesEnabled(true);
             googleMap.getUiSettings().setMapToolbarEnabled(true);
             Duty d = new DatabaseHandler(getActivity()).getDuty(booking_id);
@@ -289,10 +286,10 @@ public class ClientLocation extends Fragment implements OnMapReadyCallback,MyLoc
     @Override
     public void onLocationUpdate(Location location) {
         this.myLocation = location;
-        if (location!=null){
-            new DatabaseHandler(getActivity()).recordReach(booking_id,location.getLatitude(),location.getLongitude(),"0");
+        if (location != null) {
+            new DatabaseHandler(getActivity()).recordReach(booking_id, location.getLatitude(), location.getLongitude(), "0");
         }
-        if(googleMap!=null) {
+        if (googleMap != null) {
 
             if (currLocationMarker != null) {
                 currLocationMarker.remove();
@@ -319,7 +316,7 @@ public class ClientLocation extends Fragment implements OnMapReadyCallback,MyLoc
 //        Toast.makeText(getActivity(),"Location Changed",Toast.LENGTH_SHORT).show();
 
             int width = getResources().getDisplayMetrics().widthPixels;
-            int height = Objects.requireNonNull(supportMapFragment.getView()).getHeight();
+            int height = supportMapFragment.requireView().getHeight();
             int padding = (int) (width * 0.12); // offset from edges of the map 12% of screen
 
             if (width != 0 && height != 0 && padding != 0) {
@@ -359,31 +356,50 @@ public class ClientLocation extends Fragment implements OnMapReadyCallback,MyLoc
     }
 
     private void tripStatus(final String status) throws Exception {
-
+        if (!ClientConnection.getInstance().isNetworkAvailable(getActivity())) {
+            android.widget.Toast.makeText(getActivity(), "Please check your internet connection", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (myLocation == null || myLocation.getLatitude() == 0.0) {
+            android.widget.Toast.makeText(getActivity(), "Please check your location service", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ProgressHUD.showDialog(getActivity(), getString(R.string.please_wait), true, true).show();
         SharedPreferenceWriter writer = SharedPreferenceWriter.getInstance(getActivity());
-        new TripStatus(this, writer.getString(SPreferenceKey.TOKEN), booking_id, status, "", new TripStatus.OnResponseListener() {
+        new TripStatus(this, writer.getString(SPreferenceKey.TOKEN), booking_id, status, myLocation, new TripStatus.OnResponseListener() {
             @Override
             public void onError(Call<SoapResponseEnvelope> call, Throwable t) {
-
+                ProgressHUD.cancelDialog();
             }
 
             @Override
             public void onSuccess(SoapResponseResult result) {
 
-                if (result.getStatus().equalsIgnoreCase("SUCCESS") && result.getRequestkey().equalsIgnoreCase("UpdateTripStatus") && result.getTripstatus().equalsIgnoreCase("Reached pickup point")) {
+                if (result.getStatus().equalsIgnoreCase("SUCCESS")
+                        && result.getRequestkey().equalsIgnoreCase("UpdateTripStatus")
+                        && result.getTripstatus().equalsIgnoreCase("Reached pickup point")) {
+
+
                     SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.TRIP_STATUS, "Reached pickup point");
+                    SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.OTP, result.getOtp());
+                    if (result.getExpireTimeInMinutes() != null && !result.getExpireTimeInMinutes().isEmpty()) {
+                        SharedPreferenceWriter.getInstance(getActivity()).writeLongValue(SPreferenceKey.OTP_EXPIRE_TIME, TimeUnit.MINUTES.toMillis(Long.parseLong(result.getExpireTimeInMinutes()))+myLocation.getTime());
+                    } else {
+                        SharedPreferenceWriter.getInstance(getActivity()).writeLongValue(SPreferenceKey.OTP_EXPIRE_TIME, 0);
+                    }
 
 
-                    Objects.requireNonNull(getActivity()).getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+                    requireActivity().getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
                     transactFragment(StartTrip.newInstance(reading, booking_id));
 
 
                 }
-
+                ProgressHUD.cancelDialog();
             }
 
             @Override
             public void onFailure(SoapResponseResult result) {
+                ProgressHUD.cancelDialog();
                 transactFragment(StartTrip.newInstance(reading, booking_id));
             }
         });
@@ -402,8 +418,8 @@ public class ClientLocation extends Fragment implements OnMapReadyCallback,MyLoc
      */
 
     private void transactFragment(Fragment fragment) {
-        SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.FRAGMENT,fragment.getClass().getSimpleName());
-        FragmentManager fm = Objects.requireNonNull(getActivity()).getSupportFragmentManager();
+        SharedPreferenceWriter.getInstance(getActivity()).writeStringValue(SPreferenceKey.FRAGMENT, fragment.getClass().getSimpleName());
+        FragmentManager fm = requireActivity().getSupportFragmentManager();
         FragmentTransaction ft = fm.beginTransaction();
         ft.replace(R.id.container, fragment);
         ft.addToBackStack("from_welcome");

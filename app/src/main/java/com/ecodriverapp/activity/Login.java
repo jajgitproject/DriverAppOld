@@ -295,7 +295,6 @@ public class Login extends AppCompatActivity implements View.OnClickListener {
                     SharedPreferenceWriter.getInstance(Login.this).writeStringValue(SPreferenceKey.DRIVERSTATUS, "ON DUTY");
                     startActivity(new Intent(Login.this, Home.class).putExtras(bundle).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK));
                     overridePendingTransition(R.anim.pull_in_left, R.anim.push_out_right);
-//                    scheduleJob(bean);
                     finish();
                 }
                 ProgressHUD.cancelDialog();
